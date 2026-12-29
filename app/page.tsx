@@ -1,221 +1,106 @@
-﻿"use client";
+import Link from "next/link";
+import { pool } from "@/lib/db";
+import { ProductCard } from "@/components/ProductCard";
+import type { Category, Product } from "@/types/store";
 
-import { useState } from "react";
-import { z } from "zod";
-import {
-  ArrowRight,
-  CheckCircle2,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-} from "lucide-react";
+export default async function HomePage() {
+  const [catsRes, prodsRes] = await Promise.all([
+    pool.query<Category>(`SELECT * FROM categories ORDER BY sort_order ASC, id ASC`),
+    pool.query<Product>(`
+      SELECT
+        p.id, p.category_id, c.slug AS category_slug, c.name AS category_name,
+        p.slug, p.title, p.subtitle, p.description, p.fabric_info, p.care_info,
+        p.price_pkr, p.compare_at_pkr, p.badge, p.is_featured, p.is_active,
+        COALESCE(
+          (SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1),
+          c.image_url,
+          '/images/suit-dusty-blue.svg'
+        ) AS image_url
+      FROM products p
+      LEFT JOIN categories c ON c.id = p.category_id
+      WHERE p.is_active = TRUE
+      ORDER BY p.is_featured DESC, p.id ASC
+      LIMIT 6
+    `),
+  ]);
 
-const inquirySchema = z.object({
-  name: z.string().min(2, "Naam kam az kam 2 letters ka ho"),
-  contact: z.string().min(5, "Phone ya email sahi likhein"),
-  fabric: z.string().min(1),
-});
-
-const COLLECTIONS = [
-  {
-    id: "shalwar-kameez",
-    title: "Wrinkle-Free Shalwar Kameez",
-    tag: "Breathable & Non-Static",
-    price: "PKR 6,400",
-    note: "Tailored drape with crisp collar finish and low-crease weave.",
-  },
-  {
-    id: "down-shoulder",
-    title: "Down-Shoulder Overshirts",
-    tag: "Modern Silhouette",
-    price: "PKR 4,200",
-    note: "Relaxed shoulder drop in slate, dusty blue, and charcoal tones.",
-  },
-  {
-    id: "trouser-sets",
-    title: "Beige & Noir Co-ords",
-    tag: "Everyday Edit",
-    price: "PKR 5,100",
-    note: "Balanced contrast sets designed for clean tucking and all-day wear.",
-  },
-];
-
-export default function HomePage() {
-  const [selectedFabric, setSelectedFabric] = useState(COLLECTIONS[0].title);
-  const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setStatus(null);
-
-    const parsed = inquirySchema.safeParse({
-      name,
-      contact,
-      fabric: selectedFabric,
-    });
-
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Input check karein");
-      return;
-    }
-
-    setStatus(
-      `Request noted for ${parsed.data.name} (${parsed.data.fabric}). DB integration pending.`
-    );
-    setName("");
-    setContact("");
-  }
+  const categories = catsRes.rows;
+  const products = prodsRes.rows;
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100">
-      <header className="border-b border-stone-800/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-5 w-5 text-amber-400" />
-            <span className="text-lg font-semibold tracking-wide">w-style</span>
-          </div>
-          <nav className="flex items-center gap-6 text-sm text-stone-300">
-            <a href="#collections" className="hover:text-white">
-              Collections
-            </a>
-            <a href="#reserve" className="hover:text-white">
-              Quick Order
-            </a>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-6 py-16">
-        <section className="grid gap-10 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-6 lg:col-span-7">
-            <p className="inline-flex items-center gap-2 rounded-full border border-stone-800 bg-stone-900 px-3.5 py-1 text-xs text-amber-300">
-              Lahore &bull; Tailored Menswear Edit
+    <div className="space-y-16">
+      <section className="bg-[#f7f7f5] border-b border-[#e5e5e0]">
+        <div className="container-store py-16 md:py-24 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+          <div className="space-y-5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#5b6168]">
+              Pakistan Menswear Edit
             </p>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-              Sharp proportions, zero-fuss fabrics.
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.08]">
+              Structured drape. Zero fuss COD delivery.
             </h1>
-            <p className="max-w-xl text-base leading-7 text-stone-300">
-              Structured silhouettes built for comfort—from breathable unstitched
-              suits to clean contemporary layering.
+            <p className="text-sm md:text-base text-[#5b6168] max-w-lg leading-relaxed">
+              Wash-and-wear shalwar kameez, crisp cotton-twill shirts, and tapered chinos priced in PKR
+              with live variant stock and nationwide Cash on Delivery.
             </p>
             <div className="flex flex-wrap gap-3">
-              <a
-                href="#reserve"
-                className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-5 py-3 text-sm font-medium text-stone-950 hover:bg-amber-300"
-              >
-                Reserve a Piece <ArrowRight className="h-4 w-4" />
-              </a>
-              <a
-                href="#collections"
-                className="inline-flex items-center rounded-lg border border-stone-700 px-5 py-3 text-sm font-medium text-stone-200 hover:bg-stone-900"
-              >
-                Explore Edit
-              </a>
+              <Link href="/collections/shalwar-kameez" className="btn-primary">
+                Shop Shalwar Kameez
+              </Link>
+              <Link href="/track-order" className="btn-secondary">
+                Track Existing Order
+              </Link>
             </div>
           </div>
-
-          <div className="grid gap-4 rounded-2xl border border-stone-800 bg-stone-900/60 p-6 lg:col-span-5">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 text-amber-400" />
-              <div>
-                <h2 className="text-sm font-medium">Low-Crease Finish</h2>
-                <p className="text-xs text-stone-400">
-                  Resists cling, shine, and long-day fatigue.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <Truck className="mt-0.5 h-5 w-5 text-amber-400" />
-              <div>
-                <h2 className="text-sm font-medium">Nationwide Dispatch</h2>
-                <p className="text-xs text-stone-400">
-                  Packed for safe transit across Pakistan.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="collections" className="mt-20">
-          <h2 className="text-2xl font-semibold">Featured Edit</h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
-            {COLLECTIONS.map((item) => {
-              const active = selectedFabric === item.title;
-              return (
-                <article
-                  key={item.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-6 transition ${
-                    active
-                      ? "border-amber-400/80 bg-stone-900"
-                      : "border-stone-800 bg-stone-900/40"
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <span className="text-xs text-amber-300">{item.tag}</span>
-                    <h3 className="text-lg font-medium">{item.title}</h3>
-                    <p className="text-sm text-stone-400">{item.note}</p>
-                  </div>
-                  <div className="mt-6 flex items-center justify-between pt-4 border-t border-stone-800/80">
-                    <span className="text-sm font-semibold">{item.price}</span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedFabric(item.title)}
-                      className="rounded-md bg-stone-800 px-3 py-1.5 text-xs hover:bg-stone-700"
-                    >
-                      {active ? "Selected" : "Select"}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section
-          id="reserve"
-          className="mt-20 rounded-2xl border border-stone-800 bg-stone-900/50 p-8"
-        >
-          <h2 className="text-xl font-semibold">Quick Inquiry</h2>
-          <p className="mt-1 text-sm text-stone-400">
-            Selected: <span className="text-stone-200">{selectedFabric}</span>
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-6 grid gap-4 md:grid-cols-3">
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
-              className="rounded-lg border border-stone-700 bg-stone-950 px-4 py-2.5 text-sm outline-none focus:border-amber-400"
+          <div className="aspect-[4/3] bg-white border border-[#e5e5e0] overflow-hidden">
+            <img
+              src="/images/suit-dusty-blue.svg"
+              alt="W-Style Dusty Blue Wash & Wear Suit"
+              className="w-full h-full object-cover"
             />
-            <input
-              type="text"
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              placeholder="Phone or email"
-              className="rounded-lg border border-stone-700 bg-stone-950 px-4 py-2.5 text-sm outline-none focus:border-amber-400"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-medium text-stone-950 hover:bg-amber-300"
+          </div>
+        </div>
+      </section>
+
+      <section className="container-store space-y-6">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Shop by Category</h2>
+            <p className="text-sm text-[#5b6168]">Core silhouettes stocked in PKR.</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/collections/${cat.slug}`}
+              className="border border-[#e5e5e0] bg-[#f7f7f5] p-5 flex items-center justify-between gap-4 hover:border-[#111315]"
             >
-              Submit Inquiry
-            </button>
-          </form>
+              <div>
+                <h3 className="font-semibold text-base">{cat.name}</h3>
+                <p className="text-xs text-[#5b6168] mt-1">{cat.description}</p>
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-wide">View -&gt;</span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-          {error && <p className="mt-3 text-sm text-rose-400">{error}</p>}
-          {status && (
-            <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
-              {status}
-            </p>
-          )}
-        </section>
-      </main>
+      <section className="container-store space-y-6">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Featured Drops</h2>
+            <p className="text-sm text-[#5b6168]">Live inventory synced with PostgreSQL.</p>
+          </div>
+          <Link href="/collections/shirts" className="text-xs font-semibold underline">
+            Browse All
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

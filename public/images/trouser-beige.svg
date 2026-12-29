@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+  <rect width="800" height="1000" fill="#f6f3ec"/>
+  <rect x="70" y="70" width="660" height="860" fill="none" stroke="#8c7a5b" stroke-width="2" opacity="0.35"/>
+  <rect x="230" y="210" width="340" height="440" rx="12" fill="#8c7a5b" opacity="0.14"/>
+  <text x="400" y="740" text-anchor="middle" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#111315">TAILORED TROUSER</text>
+  <text x="400" y="790" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#5b6168">Warm Beige Cotton Blend</text>
+</svg>

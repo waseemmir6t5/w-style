@@ -41,3 +41,9 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+node_modules/
+dist/
+.env
+
+_stale_backup/
+debug.txt
