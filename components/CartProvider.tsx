@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
@@ -34,39 +35,66 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   useEffect(() => {
+    let restoredItems: CartItem[] | null = null;
+
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
+
       if (raw) {
-        const parsed = JSON.parse(raw) as CartItem[];
-        if (Array.isArray(parsed)) setItems(parsed);
+        const parsed: unknown = JSON.parse(raw);
+
+        if (Array.isArray(parsed)) {
+          restoredItems = parsed as CartItem[];
+        }
       }
     } catch {
-      // ignore storage errors
-    } finally {
-      setHydrated(true);
+      // Ignore invalid or unavailable local storage.
     }
+
+    queueMicrotask(() => {
+      if (restoredItems) {
+        setItems(restoredItems);
+      }
+
+      setHydrated(true);
+    });
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
+
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
-      // ignore storage errors
+      // Ignore storage errors.
     }
   }, [items, hydrated]);
 
   const addItem = (incoming: Omit<CartItem, "quantity">, qty = 1) => {
     setItems((prev) => {
       const idx = prev.findIndex((i) => i.variant_id === incoming.variant_id);
+
       if (idx >= 0) {
         const next = [...prev];
         const cap = Math.max(1, incoming.max_stock || next[idx].max_stock || 25);
-        next[idx] = { ...next[idx], quantity: Math.min(cap, next[idx].quantity + qty) };
+
+        next[idx] = {
+          ...next[idx],
+          quantity: Math.min(cap, next[idx].quantity + qty),
+        };
+
         return next;
       }
-      return [...prev, { ...incoming, quantity: Math.max(1, Math.min(qty, incoming.max_stock || 25)) }];
+
+      return [
+        ...prev,
+        {
+          ...incoming,
+          quantity: Math.max(1, Math.min(qty, incoming.max_stock || 25)),
+        },
+      ];
     });
+
     setIsCartOpen(true);
   };
 
@@ -75,6 +103,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       removeItem(variantId);
       return;
     }
+
     setItems((prev) =>
       prev.map((item) =>
         item.variant_id === variantId
@@ -93,8 +122,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const computed = useMemo(() => {
     const itemCount = items.reduce((acc, i) => acc + i.quantity, 0);
     const subtotalPkr = items.reduce((acc, i) => acc + i.price_pkr * i.quantity, 0);
-    const shippingPkr = subtotalPkr === 0 || subtotalPkr >= FREE_SHIPPING_PKR ? 0 : SHIPPING_FEE_PKR;
+
+    const shippingPkr =
+      subtotalPkr === 0 || subtotalPkr >= FREE_SHIPPING_PKR
+        ? 0
+        : SHIPPING_FEE_PKR;
+
     const totalPkr = subtotalPkr + shippingPkr;
+
     return { itemCount, subtotalPkr, shippingPkr, totalPkr };
   }, [items]);
 
@@ -122,6 +157,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used within CartProvider");
+
+  if (!ctx) {
+    throw new Error("useCart must be used within CartProvider");
+  }
+
   return ctx;
 }

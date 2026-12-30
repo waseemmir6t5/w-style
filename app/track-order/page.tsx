@@ -1,28 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { OrderReceiptCard, type ReceiptItem, type ReceiptOrder } from "@/components/checkout/OrderReceiptCard";
+import {
+  OrderReceiptCard,
+  type ReceiptItem,
+  type ReceiptOrder,
+} from "@/components/checkout/OrderReceiptCard";
 
 export default function TrackOrderPage() {
   const [orderNumber, setOrderNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<{ order: ReceiptOrder; items: ReceiptItem[] } | null>(null);
+  const [data, setData] = useState<{
+    order: ReceiptOrder;
+    items: ReceiptItem[];
+  } | null>(null);
 
   async function lookup(code: string) {
     const cleaned = code.trim().toUpperCase();
     if (!cleaned) return;
+
     setLoading(true);
     setError(null);
     setData(null);
 
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(cleaned)}`, { cache: "no-store" });
+      const res = await fetch(`/api/orders/${encodeURIComponent(cleaned)}`, {
+        cache: "no-store",
+      });
       const json = await res.json();
+
       if (!res.ok || !json?.ok) {
         setError(json?.error || "No order found with that tracking code.");
         return;
       }
+
       const mappedItems: ReceiptItem[] = (json.items || []).map(
         (it: {
           title_snapshot?: string;
@@ -44,6 +56,7 @@ export default function TrackOrderPage() {
           unit_price_pkr: it.unit_price_pkr,
         })
       );
+
       setData({ order: json.order, items: mappedItems });
     } catch {
       setError("Could not reach order tracking service.");
@@ -53,19 +66,25 @@ export default function TrackOrderPage() {
   }
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get("order");
+    const q = new URLSearchParams(window.location.search).get("order");
+
     if (q) {
-      setOrderNumber(q.toUpperCase());
-      void lookup(q);
+      queueMicrotask(() => {
+        setOrderNumber(q.toUpperCase());
+        void lookup(q);
+      });
     }
   }, []);
 
   return (
     <div className="container-store py-12 max-w-2xl space-y-6">
       <div className="space-y-1">
-        <p className="text-xs uppercase tracking-widest text-[#5b6168]">Order Status</p>
-        <h1 className="text-3xl font-bold tracking-tight">Track Your COD Order</h1>
+        <p className="text-xs uppercase tracking-widest text-[#5b6168]">
+          Order Status
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Track Your COD Order
+        </h1>
       </div>
 
       <form
