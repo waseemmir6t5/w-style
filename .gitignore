@@ -47,3 +47,8 @@ dist/
 
 _stale_backup/
 debug.txt
+
+/backups/
+db/backups/
+backups/
+*.dump
