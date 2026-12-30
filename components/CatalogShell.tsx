@@ -23,8 +23,9 @@ export function CatalogShell() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
-  // Load category options once from the complete product catalog.
+  // Load category options from the complete product catalog.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -66,7 +67,7 @@ export function CatalogShell() {
     return () => controller.abort();
   }, []);
 
-  // Fetch filtered products from the database API.
+  // Fetch products using the selected filters.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -118,14 +119,13 @@ export function CatalogShell() {
       }
     }
 
-    // Debounce search to reduce unnecessary API requests.
     const timer = setTimeout(loadProducts, 300);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [search, category, sort]);
+  }, [search, category, sort, retryKey]);
 
   const totalPages = Math.ceil(products.length / PAGE_SIZE);
   const safePage = Math.min(page, Math.max(totalPages, 1));
@@ -145,6 +145,11 @@ export function CatalogShell() {
     setPage(1);
   }
 
+  function changeSort(value: string) {
+    setSort(value as SortOption);
+    setPage(1);
+  }
+
   function clearFilters() {
     setSearch("");
     setCategory("all");
@@ -152,59 +157,94 @@ export function CatalogShell() {
     setPage(1);
   }
 
+  function retryProducts() {
+    setRetryKey((current) => current + 1);
+  }
+
   return (
-    <section className="container-store py-10 space-y-7">
-      <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-[#5b6168]">
-          W-Style Collection
+    <section
+      className="container-store space-y-8 py-8 sm:py-12"
+      aria-busy={loading}
+    >
+      {/* Editorial Catalog Heading */}
+      <header className="space-y-4 border-b border-[var(--line)] pb-8 sm:pb-10">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--muted)]">
+          W-Style / The Collection
         </p>
 
-        <h1 className="text-3xl font-bold tracking-tight">
-          Shop All Menswear
-        </h1>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="text-3xl font-bold tracking-[-0.045em] text-[var(--ink)] sm:text-4xl lg:text-5xl">
+              Shop All Menswear
+            </h1>
 
-        <p className="text-sm text-[#5b6168]">
-          Explore our latest menswear collection, priced in PKR.
-        </p>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">
+              Modern essentials. Confident style. Discover menswear
+              designed for everyday wear.
+            </p>
+          </div>
+
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+            Prices in PKR / COD across Pakistan
+          </p>
+        </div>
+      </header>
+
+      {/* Search and Sorting */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px]">
+        <div className="relative">
+          <label
+            htmlFor="catalog-search"
+            className="sr-only"
+          >
+            Search products
+          </label>
+
+          <input
+            id="catalog-search"
+            type="search"
+            value={search}
+            onChange={(event) => changeSearch(event.target.value)}
+            placeholder="Search products..."
+            className="w-full border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--muted)] focus:border-[var(--ink)]"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="catalog-sort"
+            className="sr-only"
+          >
+            Sort products
+          </label>
+
+          <select
+            id="catalog-sort"
+            value={sort}
+            onChange={(event) => changeSort(event.target.value)}
+            className="w-full appearance-none border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5 text-sm text-[var(--ink)] outline-none transition-colors focus:border-[var(--ink)]"
+          >
+            <option value="featured">Featured</option>
+            <option value="newest">Newest</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
+        </div>
       </div>
 
-      {/* Search and sorting */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => changeSearch(event.target.value)}
-          placeholder="Search products..."
-          aria-label="Search products"
-          className="w-full border border-[#e5e5e0] bg-white px-4 py-3 text-sm outline-none focus:border-[#111315]"
-        />
-
-        <select
-          value={sort}
-          onChange={(event) => {
-            setSort(event.target.value as SortOption);
-            setPage(1);
-          }}
-          aria-label="Sort products"
-          className="w-full border border-[#e5e5e0] bg-white px-4 py-3 text-sm outline-none focus:border-[#111315]"
-        >
-          <option value="featured">Featured</option>
-          <option value="newest">Newest</option>
-          <option value="price_asc">Price: Low to High</option>
-          <option value="price_desc">Price: High to Low</option>
-        </select>
-      </div>
-
-      {/* Category filters */}
-      <div className="flex flex-wrap gap-2">
+      {/* Category Navigation */}
+      <nav
+        aria-label="Product categories"
+        className="flex gap-2 overflow-x-auto border-b border-[var(--line)] pb-4"
+      >
         <button
           type="button"
           onClick={() => changeCategory("all")}
           aria-pressed={category === "all"}
-          className={`border px-4 py-2 text-xs font-medium ${
+          className={`shrink-0 border px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${
             category === "all"
-              ? "bg-[#111315] text-white border-[#111315]"
-              : "border-[#e5e5e0] hover:border-[#111315]"
+              ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+              : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
           }`}
         >
           All Products
@@ -216,51 +256,60 @@ export function CatalogShell() {
             type="button"
             onClick={() => changeCategory(slug)}
             aria-pressed={category === slug}
-            className={`border px-4 py-2 text-xs font-medium ${
+            className={`shrink-0 border px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors ${
               category === slug
-                ? "bg-[#111315] text-white border-[#111315]"
-                : "border-[#e5e5e0] hover:border-[#111315]"
+                ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                : "border-[var(--line)] text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
             }`}
           >
             {name}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* Product results */}
+      {/* Product Results */}
       {loading ? (
         <div
-          className="py-16 text-center text-sm text-[#5b6168]"
+          className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
           role="status"
           aria-live="polite"
         >
-          Loading products...
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="animate-pulse">
+              <div className="aspect-[4/5] bg-[var(--surface-soft)]" />
+              <div className="mt-4 h-3 w-3/4 bg-[var(--surface-soft)]" />
+              <div className="mt-3 h-3 w-1/3 bg-[var(--surface-soft)]" />
+            </div>
+          ))}
+
+          <span className="sr-only">Loading products...</span>
         </div>
       ) : error ? (
-        <div className="py-12 text-center space-y-3">
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="space-y-4 py-16 text-center">
+          <h2 className="text-lg font-semibold text-[var(--ink)]">
+            Unable to load products
+          </h2>
+
+          <p className="text-sm text-[var(--muted)]">
+            {error}
+          </p>
 
           <button
             type="button"
-            onClick={() => {
-              setPage(1);
-              setSearch((value) => value);
-              setSort((value) => value);
-              setCategory((value) => value);
-            }}
+            onClick={retryProducts}
             className="btn-secondary"
           >
-            Retry
+            Try Again
           </button>
         </div>
       ) : products.length === 0 ? (
-        <div className="py-16 text-center space-y-3">
-          <h2 className="text-lg font-semibold">
+        <div className="space-y-4 py-16 text-center">
+          <h2 className="text-xl font-semibold text-[var(--ink)]">
             No products found
           </h2>
 
-          <p className="text-sm text-[#5b6168]">
-            Try another search or category.
+          <p className="text-sm text-[var(--muted)]">
+            Try another search or explore a different category.
           </p>
 
           <button
@@ -273,35 +322,46 @@ export function CatalogShell() {
         </div>
       ) : (
         <>
-          <div className="flex justify-between items-center text-xs text-[#5b6168]">
-            <span>{products.length} products</span>
+          {/* Results Information */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p
+              className="text-xs text-[var(--muted)]"
+              aria-live="polite"
+            >
+              Showing {visibleProducts.length} of {products.length} products
+            </p>
 
-            <span>
+            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--muted)]">
               Page {safePage} of {Math.max(totalPages, 1)}
-            </span>
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Product Grid */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
             {visibleProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
 
+          {/* Pagination */}
           {totalPages > 1 && (
             <nav
               aria-label="Product pagination"
-              className="flex justify-center items-center gap-3 pt-5"
+              className="flex items-center justify-center gap-5 border-t border-[var(--line)] pt-7"
             >
               <button
                 type="button"
                 disabled={safePage === 1}
                 onClick={() => setPage((current) => current - 1)}
-                className="btn-secondary disabled:opacity-40"
+                className="border border-[var(--line)] px-4 py-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
 
-              <span className="text-sm">
+              <span
+                className="text-xs font-medium tabular-nums text-[var(--ink)]"
+                aria-current="page"
+              >
                 {safePage} / {totalPages}
               </span>
 
@@ -309,7 +369,7 @@ export function CatalogShell() {
                 type="button"
                 disabled={safePage === totalPages}
                 onClick={() => setPage((current) => current + 1)}
-                className="btn-secondary disabled:opacity-40"
+                className="border border-[var(--line)] px-4 py-2.5 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>
@@ -320,4 +380,3 @@ export function CatalogShell() {
     </section>
   );
 }
-

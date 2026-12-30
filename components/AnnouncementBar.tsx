@@ -1,7 +1,38 @@
+
 export function AnnouncementBar() {
   return (
-    <div className="bg-[#111315] text-white text-[12px] tracking-wide py-2 px-4 text-center">
-      Free Cash on Delivery shipping across Pakistan on orders PKR 6,000+ · Flat PKR 250 below
+    <div
+      role="region"
+      aria-label="Shipping announcement"
+      className="relative overflow-hidden bg-[#111315] px-4 py-2.5 text-center text-white"
+    >
+      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] font-medium uppercase tracking-[0.12em] sm:text-[11px] sm:tracking-[0.16em]">
+        <span className="text-white/75">Complimentary delivery</span>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-3 w-px bg-white/30 sm:block"
+        />
+
+        <span>
+          Cash on Delivery shipping across Pakistan
+        </span>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-3 w-px bg-white/30 sm:block"
+        />
+
+        <span className="font-semibold text-white">
+          Orders PKR 6,000+
+        </span>
+
+        <span className="text-white/50">·</span>
+
+        <span className="text-white/75">
+          Flat PKR 250 below
+        </span>
+      </p>
     </div>
   );
 }

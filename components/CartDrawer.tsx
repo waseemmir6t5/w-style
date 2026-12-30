@@ -1,8 +1,16 @@
+
 "use client";
 
 import Link from "next/link";
-import { FREE_SHIPPING_PKR, useCart } from "./CartProvider";
+import { useEffect } from "react";
+import {
+  FREE_SHIPPING_PKR,
+  useCart,
+} from "./CartProvider";
 import { CloseIcon } from "./Icons";
+
+const formatPKR = (amount: number) =>
+  `PKR ${amount.toLocaleString("en-PK")}`;
 
 export function CartDrawer() {
   const {
@@ -16,112 +24,312 @@ export function CartDrawer() {
     totalPkr,
   } = useCart();
 
+  const remaining = Math.max(
+    0,
+    FREE_SHIPPING_PKR - subtotalPkr
+  );
+
+  const progress = Math.min(
+    100,
+    (subtotalPkr / FREE_SHIPPING_PKR) * 100
+  );
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeCart();
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isCartOpen, closeCart]);
+
   if (!isCartOpen) return null;
 
-  const remaining = Math.max(0, FREE_SHIPPING_PKR - subtotalPkr);
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 flex justify-end">
-      <div className="w-full max-w-md bg-white h-full flex flex-col">
-        <div className="p-4 border-b border-[#e5e5e0] flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide">Your Bag ({items.length})</h2>
-          <button type="button" onClick={closeCart} aria-label="Close bag" className="p-1">
-            <CloseIcon className="w-5 h-5" />
+    <div
+      className="fixed inset-0 z-[100] flex justify-end"
+      role="presentation"
+    >
+      {/* Backdrop */}
+      <button
+        type="button"
+        aria-label="Close shopping bag"
+        onClick={closeCart}
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px] animate-in fade-in duration-300"
+      />
+
+      {/* Drawer */}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-drawer-title"
+        className="relative flex h-full w-full max-w-[460px] flex-col border-l border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl animate-in slide-in-from-right duration-300"
+      >
+        {/* Header */}
+        <header className="flex items-center justify-between border-b border-[var(--line)] px-5 py-5 sm:px-7">
+          <div>
+            <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]">
+              W-Style / Shopping
+            </p>
+
+            <h2
+              id="cart-drawer-title"
+              className="text-xl font-bold uppercase tracking-[-0.045em] sm:text-2xl"
+            >
+              Your Bag
+              <span className="ml-2 text-sm font-medium text-[var(--muted)]">
+                ({items.reduce((total, item) => total + item.quantity, 0)})
+              </span>
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={closeCart}
+            aria-label="Close bag"
+            className="flex h-11 w-11 items-center justify-center border border-[var(--line)] transition-colors duration-300 hover:bg-[var(--surface-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            <CloseIcon className="h-5 w-5" />
           </button>
-        </div>
+        </header>
 
-        <div className="px-4 py-2.5 bg-[#f7f7f5] text-xs text-[#5b6168] border-b border-[#e5e5e0]">
-          {subtotalPkr === 0
-            ? "Add items to unlock free COD shipping at PKR 6,000."
-            : remaining === 0
-              ? "Unlocked: Free Cash on Delivery shipping across Pakistan."
-              : `Add PKR ${remaining.toLocaleString()} more for free COD shipping.`}
-        </div>
+        {/* Free Shipping Progress */}
+        <section className="border-b border-[var(--line)] bg-[var(--surface-soft)] px-5 py-4 sm:px-7">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.13em]">
+              {subtotalPkr === 0
+                ? "Complimentary Shipping"
+                : remaining === 0
+                  ? "Free Shipping Unlocked"
+                  : "You're Almost There"}
+            </p>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <span className="text-[10px] font-semibold text-[var(--muted)]">
+              {Math.round(progress)}%
+            </span>
+          </div>
+
+          <div
+            className="h-1 w-full overflow-hidden bg-[var(--line)]"
+            role="progressbar"
+            aria-label="Free shipping progress"
+            aria-valuemin={0}
+            aria-valuemax={FREE_SHIPPING_PKR}
+            aria-valuenow={Math.min(subtotalPkr, FREE_SHIPPING_PKR)}
+          >
+            <div
+              className="h-full bg-[var(--ink)] transition-all duration-700 ease-out"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">
+            {subtotalPkr === 0
+              ? `Shop for PKR ${FREE_SHIPPING_PKR.toLocaleString("en-PK")} to unlock free COD shipping.`
+              : remaining === 0
+                ? "You've unlocked free Cash on Delivery shipping across Pakistan."
+                : `Add ${formatPKR(remaining)} more to unlock free shipping.`}
+          </p>
+        </section>
+
+        {/* Cart Items */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
           {items.length === 0 ? (
-            <div className="py-16 text-center space-y-3">
-              <p className="text-sm text-[#5b6168]">Your shopping bag is currently empty.</p>
-              <Link href="/collections/shalwar-kameez" onClick={closeCart} className="btn-secondary">
+            <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
+              <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-[var(--line)]">
+                <span className="text-3xl" aria-hidden="true">
+                  0
+                </span>
+              </div>
+
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted)]">
+                Nothing in your bag yet
+              </p>
+
+              <h3 className="mt-3 max-w-[260px] text-2xl font-bold uppercase leading-tight tracking-[-0.045em]">
+                Your next favourite starts here.
+              </h3>
+
+              <p className="mt-3 max-w-[260px] text-xs leading-relaxed text-[var(--muted)]">
+                Explore modern menswear designed for everyday confidence.
+              </p>
+
+              <Link
+                href="/collections/shalwar-kameez"
+                onClick={closeCart}
+                className="btn-primary mt-7 inline-flex min-h-12 items-center justify-center px-8 text-[10px] font-bold uppercase tracking-[0.15em]"
+              >
                 Explore Collection
               </Link>
             </div>
           ) : (
-            items.map((item) => (
-              <div key={item.variant_id} className="flex gap-3 border-b border-[#e5e5e0] pb-4">
-                <img
-                  src={item.image_url}
-                  alt={item.title}
-                  className="w-16 h-20 object-cover bg-[#f7f7f5]"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <Link
-                      href={`/products/${item.slug}`}
-                      onClick={closeCart}
-                      className="text-sm font-medium truncate hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => removeItem(item.variant_id)}
-                      className="text-xs text-[#5b6168] hover:text-[#111315]"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  <p className="text-xs text-[#5b6168] mt-0.5">
-                    {item.color} · Size {item.size} · {item.sku}
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between">
-                    <div className="inline-flex items-center border border-[#e5e5e0]">
+            <div className="space-y-6">
+              {items.map((item) => (
+                <article
+                  key={item.variant_id}
+                  className="flex gap-4 border-b border-[var(--line)] pb-6"
+                >
+                  {/* Product Image */}
+                  <Link
+                    href={`/products/${item.slug}`}
+                    onClick={closeCart}
+                    className="group relative block h-[124px] w-[96px] shrink-0 overflow-hidden bg-[var(--surface-soft)]"
+                  >
+                    <img
+                      src={item.image_url}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </Link>
+
+                  {/* Product Details */}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/products/${item.slug}`}
+                          onClick={closeCart}
+                          className="line-clamp-2 text-sm font-bold tracking-[-0.02em] transition-colors hover:text-[var(--accent)]"
+                        >
+                          {item.title}
+                        </Link>
+
+                        <p className="mt-2 text-[10px] text-[var(--muted)]">
+                          {item.color} · Size {item.size}
+                        </p>
+
+                        <p className="mt-1 text-[9px] tracking-wide text-[var(--subtle)]">
+                          SKU: {item.sku}
+                        </p>
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => updateQty(item.variant_id, item.quantity - 1)}
-                        className="px-2.5 py-1 text-xs"
+                        onClick={() => removeItem(item.variant_id)}
+                        aria-label={`Remove ${item.title} from bag`}
+                        className="shrink-0 text-[10px] font-medium text-[var(--muted)] underline underline-offset-4 transition-colors hover:text-[var(--ink)]"
                       >
-                        -
-                      </button>
-                      <span className="px-2.5 py-1 text-xs font-medium">{item.quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item.variant_id, item.quantity + 1)}
-                        className="px-2.5 py-1 text-xs"
-                      >
-                        +
+                        Remove
                       </button>
                     </div>
-                    <span className="text-sm font-semibold">
-                      PKR {(item.price_pkr * item.quantity).toLocaleString()}
-                    </span>
+
+                    <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+                      {/* Quantity */}
+                      <div className="inline-flex h-9 items-center border border-[var(--line)]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQty(
+                              item.variant_id,
+                              item.quantity - 1
+                            )
+                          }
+                          aria-label={`Decrease quantity of ${item.title}`}
+                          className="flex h-9 w-9 items-center justify-center text-sm transition-colors hover:bg-[var(--surface-soft)]"
+                        >
+                          −
+                        </button>
+
+                        <span
+                          className="min-w-7 text-center text-xs font-semibold tabular-nums"
+                          aria-live="polite"
+                        >
+                          {item.quantity}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateQty(
+                              item.variant_id,
+                              item.quantity + 1
+                            )
+                          }
+                          disabled={item.quantity >= item.max_stock}
+                          aria-label={`Increase quantity of ${item.title}`}
+                          className="flex h-9 w-9 items-center justify-center text-sm transition-colors hover:bg-[var(--surface-soft)] disabled:cursor-not-allowed disabled:opacity-30"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <span className="text-sm font-bold tabular-nums">
+                        {formatPKR(item.price_pkr * item.quantity)}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))
+                </article>
+              ))}
+            </div>
           )}
         </div>
 
+        {/* Order Summary */}
         {items.length > 0 && (
-          <div className="p-4 border-t border-[#e5e5e0] space-y-2 bg-[#f7f7f5]">
-            <div className="flex justify-between text-xs text-[#5b6168]">
-              <span>Subtotal</span>
-              <span>PKR {subtotalPkr.toLocaleString()}</span>
+          <footer className="border-t border-[var(--line)] bg-[var(--surface-soft)] px-5 pb-5 pt-5 sm:px-7 sm:pb-7">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--muted)]">
+                  Subtotal
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {formatPKR(subtotalPkr)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[var(--muted)]">
+                  Nationwide COD Shipping
+                </span>
+                <span className="font-semibold">
+                  {shippingPkr === 0
+                    ? "FREE"
+                    : formatPKR(shippingPkr)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--line)] pt-4">
+                <span className="text-xs font-bold uppercase tracking-[0.13em]">
+                  Estimated Total
+                </span>
+
+                <span className="text-lg font-bold tracking-tight tabular-nums">
+                  {formatPKR(totalPkr)}
+                </span>
+              </div>
+
+              <p className="text-[10px] leading-relaxed text-[var(--muted)]">
+                Taxes, if applicable, and final order details will be
+                confirmed at checkout.
+              </p>
             </div>
-            <div className="flex justify-between text-xs text-[#5b6168]">
-              <span>COD Shipping</span>
-              <span>{shippingPkr === 0 ? "FREE" : `PKR ${shippingPkr.toLocaleString()}`}</span>
-            </div>
-            <div className="flex justify-between text-sm font-bold pt-1 border-t border-[#e5e5e0]">
-              <span>Total</span>
-              <span>PKR {totalPkr.toLocaleString()}</span>
-            </div>
-            <Link href="/checkout" onClick={closeCart} className="btn-primary w-full mt-2">
-              Proceed to COD Checkout
+
+            <Link
+              href="/checkout"
+              onClick={closeCart}
+              className="btn-primary mt-5 flex min-h-[52px] w-full items-center justify-center gap-3 text-[10px] font-bold uppercase tracking-[0.16em]"
+            >
+              Proceed to Checkout
+              <span aria-hidden="true">→</span>
             </Link>
-          </div>
+
+            <div className="mt-4 flex items-center justify-center gap-2 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+              <span aria-hidden="true">✓</span>
+              Secure ordering · Cash on Delivery
+            </div>
+          </footer>
         )}
-      </div>
+      </aside>
     </div>
   );
 }

@@ -3,103 +3,97 @@ import { pool } from "@/lib/db";
 import { ProductCard } from "@/components/ProductCard";
 import type { Category, Product } from "@/types/store";
 
+// Banner photo ho to path likhein: "/images/banners/hero.jpg"
+const HERO_IMAGE = "";
+
 export default async function HomePage() {
   const [catsRes, prodsRes] = await Promise.all([
     pool.query<Category>(`SELECT * FROM categories ORDER BY sort_order ASC, id ASC`),
     pool.query<Product>(`
-      SELECT
-        p.id, p.category_id, c.slug AS category_slug, c.name AS category_name,
-        p.slug, p.title, p.subtitle, p.description, p.fabric_info, p.care_info,
-        p.price_pkr, p.compare_at_pkr, p.badge, p.is_featured, p.is_active,
+      SELECT p.*, c.slug AS category_slug, c.name AS category_name,
         COALESCE(
-          (SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1),
-          c.image_url,
-          '/images/suit-dusty-blue.svg'
+          (SELECT pi.url FROM product_images pi
+           WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1),
+          c.image_url, '/images/suit-dusty-blue.svg'
         ) AS image_url
       FROM products p
       LEFT JOIN categories c ON c.id = p.category_id
       WHERE p.is_active = TRUE
       ORDER BY p.is_featured DESC, p.id ASC
-      LIMIT 6
+      LIMIT 8
     `),
   ]);
 
   const categories = catsRes.rows;
   const products = prodsRes.rows;
+  const heroImage = HERO_IMAGE || products[0]?.image_url || "/images/suit-dusty-blue.svg";
 
   return (
-    <div className="space-y-16">
-      <section className="bg-[#f7f7f5] border-b border-[#e5e5e0]">
-        <div className="container-store py-16 md:py-24 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-          <div className="space-y-5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#5b6168]">
-              Pakistan Menswear Edit
-            </p>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.08]">
-              Structured drape. Zero fuss COD delivery.
-            </h1>
-            <p className="text-sm md:text-base text-[#5b6168] max-w-lg leading-relaxed">
-              Wash-and-wear shalwar kameez, crisp cotton-twill shirts, and tapered chinos priced in PKR
-              with live variant stock and nationwide Cash on Delivery.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/collections/shalwar-kameez" className="btn-primary">
-                Shop Shalwar Kameez
-              </Link>
-              <Link href="/track-order" className="btn-secondary">
-                Track Existing Order
-              </Link>
-            </div>
+    <div className="bg-white text-[#111315]">
+      <section className="grid bg-[#111315] text-white lg:grid-cols-2">
+        <div className="flex flex-col items-start justify-center px-6 py-16 sm:px-12 lg:px-20">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-white/70">New Season</p>
+          <h1 className="mt-5 text-5xl font-black uppercase leading-[0.95] sm:text-7xl">
+            Everyday wear. <span className="block">Elevated.</span>
+          </h1>
+          <p className="mt-6 max-w-md text-sm leading-7 text-white/75">
+            Modern Pakistani menswear made for comfort and confidence.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/products" className="bg-white px-8 py-4 text-xs font-bold uppercase tracking-widest text-black">
+              Shop All
+            </Link>
+            <Link href="/collections/shalwar-kameez" className="border border-white px-8 py-4 text-xs font-bold uppercase tracking-widest">
+              Shalwar Kameez
+            </Link>
           </div>
-          <div className="aspect-[4/3] bg-white border border-[#e5e5e0] overflow-hidden">
-            <img
-              src="/images/suit-dusty-blue.svg"
-              alt="W-Style Dusty Blue Wash & Wear Suit"
-              className="w-full h-full object-cover"
-            />
-          </div>
+        </div>
+        <div className="h-[420px] bg-[#f1f1ee] lg:h-[620px]">
+          <img src={heroImage} alt="W-Style menswear" className="h-full w-full object-cover" />
         </div>
       </section>
 
-      <section className="container-store space-y-6">
-        <div className="flex items-end justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Shop by Category</h2>
-            <p className="text-sm text-[#5b6168]">Core silhouettes stocked in PKR.</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <section className="border-b border-[#e5e5e0] bg-[#f7f7f5] px-4 py-5 text-center text-xs font-bold uppercase tracking-widest">
+        Cash on Delivery · Nationwide Delivery · Order Tracking
+      </section>
+
+      <section className="container-store py-16">
+        <h2 className="mb-8 text-center text-3xl font-black uppercase">Shop by Category</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
           {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/collections/${cat.slug}`}
-              className="border border-[#e5e5e0] bg-[#f7f7f5] p-5 flex items-center justify-between gap-4 hover:border-[#111315]"
-            >
-              <div>
-                <h3 className="font-semibold text-base">{cat.name}</h3>
-                <p className="text-xs text-[#5b6168] mt-1">{cat.description}</p>
+            <Link key={cat.id} href={`/collections/${cat.slug}`} className="group block">
+              <div className="aspect-[4/5] overflow-hidden bg-[#f1f1ee]">
+                {cat.image_url && (
+                  <img src={cat.image_url} alt={cat.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                )}
               </div>
-              <span className="text-xs font-semibold uppercase tracking-wide">View -&gt;</span>
+              <h3 className="mt-4 text-lg font-bold uppercase">{cat.name}</h3>
+              <span className="text-xs font-semibold underline underline-offset-4">Shop now</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="container-store space-y-6">
-        <div className="flex items-end justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Featured Drops</h2>
-            <p className="text-sm text-[#5b6168]">Live inventory synced with PostgreSQL.</p>
-          </div>
-          <Link href="/collections/shirts" className="text-xs font-semibold underline">
-            Browse All
-          </Link>
+      <section className="container-store pb-16">
+        <div className="mb-8 flex items-end justify-between border-t border-[#e5e5e0] pt-12">
+          <h2 className="text-3xl font-black uppercase">Best Sellers</h2>
+          <Link href="/products" className="text-xs font-bold uppercase underline underline-offset-4">View all</Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
+      </section>
+
+      <section className="bg-[#b4122e] px-6 py-20 text-center text-white">
+        <h2 className="text-4xl font-black uppercase sm:text-5xl">Less, but better.</h2>
+        <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-white/85">
+          Build your wardrobe around pieces you reach for every day.
+        </p>
+        <Link href="/products" className="mt-8 inline-block bg-white px-8 py-4 text-xs font-bold uppercase tracking-widest text-black">
+          Discover W-Style
+        </Link>
       </section>
     </div>
   );

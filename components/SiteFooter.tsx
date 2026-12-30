@@ -1,73 +1,244 @@
+
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+
+type SubscribeStatus = {
+  message: string;
+  type: "success" | "error";
+} | null;
+
+const footerLinks = {
+  collections: [
+    { label: "Shalwar Kameez", href: "/collections/shalwar-kameez" },
+    { label: "Shirts", href: "/collections/shirts" },
+    { label: "Trousers", href: "/collections/trousers" },
+    { label: "All Products", href: "/products" },
+  ],
+  support: [
+    { label: "Track Your Order", href: "/track-order" },
+    { label: "Shipping & COD Policy", href: "/policies" },
+    { label: "Customer Dashboard", href: "/dashboard" },
+  ],
+};
 
 export function SiteFooter() {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<SubscribeStatus>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  async function onSubscribe(e: React.FormEvent) {
-    e.preventDefault();
+  async function onSubscribe(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (submitting) return;
+
+    setSubmitting(true);
     setStatus(null);
-    const res = await fetch("/api/newsletter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const data = await res.json();
-    if (res.ok && data?.ok) {
-      setEmail("");
-      setStatus("Subscribed to W-Style drops.");
-    } else {
-      setStatus(data?.error || "Could not subscribe.");
+
+    try {
+      const response = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (response.ok && data?.ok) {
+        setEmail("");
+        setStatus({
+          message: "You're subscribed to W-Style updates.",
+          type: "success",
+        });
+      } else {
+        setStatus({
+          message:
+            data?.error ||
+            "We couldn't process your subscription. Please try again.",
+          type: "error",
+        });
+      }
+    } catch {
+      setStatus({
+        message: "Something went wrong. Please try again.",
+        type: "error",
+      });
+    } finally {
+      setSubmitting(false);
     }
   }
 
+  const linkClass =
+    "w-fit text-[13px] leading-relaxed text-[var(--muted)] transition-colors duration-200 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:text-[var(--ink)] focus-visible:underline focus-visible:underline-offset-4";
+
   return (
-    <footer className="border-t border-[#e5e5e0] bg-[#f7f7f5] mt-16">
-      <div className="container-store py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
-        <div className="space-y-2">
-          <p className="font-bold text-base">W-STYLE</p>
-          <p className="text-[#5b6168] text-xs leading-relaxed">
-            Modern Pakistani menswear built for clean drape, daily durability, and nationwide Cash on Delivery.
+    <footer className="mt-20 border-t border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]">
+      <div className="container-store">
+        {/* MAIN FOOTER */}
+        <div className="grid grid-cols-1 gap-12 py-14 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1.35fr] lg:gap-10 lg:py-20">
+
+          {/* BRAND */}
+          <div className="max-w-sm">
+            <Link
+              href="/"
+              aria-label="W-Style homepage"
+              className="group inline-flex flex-col"
+            >
+              <span className="text-[27px] font-bold leading-none tracking-[-0.075em] transition-opacity duration-200 group-hover:opacity-65">
+                W-STYLE
+              </span>
+
+              <span className="mt-2 text-[9px] font-medium uppercase tracking-[0.28em] text-[var(--muted)]">
+                Modern Menswear
+              </span>
+            </Link>
+
+            <p className="mt-6 max-w-[290px] text-[13px] leading-7 text-[var(--muted)]">
+              Modern Pakistani menswear, designed for effortless style,
+              everyday comfort and lasting wear.
+            </p>
+
+            <div className="mt-7 flex items-center gap-3">
+              <span className="h-px w-8 bg-[var(--accent)]" />
+
+              <p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[var(--subtle)]">
+                Made for everyday confidence.
+              </p>
+            </div>
+          </div>
+
+          {/* SHOP */}
+          <div>
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em]">
+              Shop
+            </h2>
+
+            <nav
+              aria-label="Shop collections"
+              className="mt-7 flex flex-col items-start gap-4"
+            >
+              {footerLinks.collections.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={linkClass}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {/* CUSTOMER CARE */}
+          <div>
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em]">
+              Customer Care
+            </h2>
+
+            <nav
+              aria-label="Customer support"
+              className="mt-7 flex flex-col items-start gap-4"
+            >
+              {footerLinks.support.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={linkClass}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {/* NEWSLETTER */}
+          <div className="max-w-md">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em]">
+              Stay in the know
+            </h2>
+
+            <p className="mt-5 text-[13px] leading-7 text-[var(--muted)]">
+              Get updates about new collections, fresh arrivals and
+              exclusive W-Style drops.
+            </p>
+
+            <form onSubmit={onSubscribe} className="mt-7">
+              <label htmlFor="footer-email" className="sr-only">
+                Email address
+              </label>
+
+              <div className="flex min-h-[50px] border-b border-[var(--line-strong)] transition-colors duration-300 focus-within:border-[var(--accent)]">
+                <input
+                  id="footer-email"
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  required
+                  maxLength={254}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="Your email address"
+                  disabled={submitting}
+                  aria-describedby={
+                    status ? "footer-subscribe-status" : undefined
+                  }
+                  className="min-w-0 flex-1 bg-transparent px-1 text-[13px] text-[var(--ink)] outline-none placeholder:text-[var(--subtle)] disabled:opacity-50"
+                />
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex min-w-[76px] items-center justify-end gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--ink)] transition-all duration-200 hover:gap-3 hover:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {submitting ? "Joining..." : "Join"}
+
+                  {!submitting && (
+                    <span aria-hidden="true" className="text-base">
+                      →
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              {status && (
+                <p
+                  id="footer-subscribe-status"
+                  role={status.type === "error" ? "alert" : "status"}
+                  aria-live="polite"
+                  className={`mt-3 text-xs leading-5 ${
+                    status.type === "success"
+                      ? "text-[var(--success)]"
+                      : "text-[var(--danger)]"
+                  }`}
+                >
+                  {status.message}
+                </p>
+              )}
+            </form>
+
+            <p className="mt-4 text-[11px] leading-5 text-[var(--subtle)]">
+              By subscribing, you agree to receive updates from W-Style.
+            </p>
+          </div>
+        </div>
+
+        {/* FOOTER BOTTOM */}
+        <div className="flex flex-col gap-4 border-t border-[var(--line)] py-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[11px] text-[var(--muted)]">
+            © 2026 W-Style. All rights reserved.
           </p>
-        </div>
 
-        <div className="space-y-2 text-xs">
-          <p className="font-semibold uppercase tracking-wide text-[#111315]">Collections</p>
-          <div className="flex flex-col gap-1.5 text-[#5b6168]">
-            <Link href="/collections/shalwar-kameez">Shalwar Kameez</Link>
-            <Link href="/collections/shirts">Shirts</Link>
-            <Link href="/collections/trousers">Trousers</Link>
-          </div>
-        </div>
+          <p className="text-[10px] font-medium uppercase tracking-[0.13em] text-[var(--subtle)]">
+            Pakistani Menswear · Cash on Delivery
+          </p>
 
-        <div className="space-y-2 text-xs">
-          <p className="font-semibold uppercase tracking-wide text-[#111315]">Support</p>
-          <div className="flex flex-col gap-1.5 text-[#5b6168]">
-            <Link href="/track-order">Track Order</Link>
-            <Link href="/policies">Shipping & COD Policy</Link>
-            <Link href="/dashboard">Customer Dashboard</Link>
-          </div>
-        </div>
-
-        <div className="space-y-2 text-xs">
-          <p className="font-semibold uppercase tracking-wide text-[#111315]">Drop Alerts</p>
-          <form onSubmit={onSubscribe} className="flex gap-2">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="flex-1 bg-white border border-[#e5e5e0] px-3 py-2 text-xs outline-none"
-            />
-            <button type="submit" className="btn-primary py-2 px-3 text-xs">
-              Join
-            </button>
-          </form>
-          {status && <p className="text-[#111315]">{status}</p>}
+          <Link
+            href="/"
+            className="w-fit text-[11px] font-medium text-[var(--muted)] transition-colors duration-200 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            Back to top ↑
+          </Link>
         </div>
       </div>
     </footer>
