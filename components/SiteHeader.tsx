@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } , useSyncExternalStorefrom "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCart } from "./CartProvider";
 import { BagIcon, SearchIcon, UserIcon } from "./Icons";
 import { CartDrawer } from "./CartDrawer";
@@ -41,14 +41,10 @@ export function SiteHeader() {
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [headerMounted, setHeaderMounted] = useState(false);
 
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileNavigationRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setHeaderMounted(true);
-  }, []);
+  const headerMounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   useEffect(() => {
     let active = true;
