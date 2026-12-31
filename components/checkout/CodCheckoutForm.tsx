@@ -163,7 +163,7 @@ const PAKISTAN_CITIES = [
 ].sort((a, b) => a.localeCompare(b));
 
 const inputClass =
-  "w-full min-w-0 border border-[#e5e5e0] bg-white px-3 py-3 text-sm text-[#141414] outline-none transition focus:border-[#141414] focus:ring-2 focus:ring-[#141414]/10 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full min-w-0 border border-[#e5e5e0] bg-[var(--surface-elevated)] px-3 py-3 text-sm text-[#141414] outline-none transition focus:border-[#141414] focus:ring-2 focus:ring-[#141414]/10 disabled:cursor-not-allowed disabled:opacity-60";
 
 const labelClass = "block space-y-2 text-xs font-semibold text-[#292d32]";
 
@@ -385,14 +385,14 @@ export function CodCheckoutForm() {
       {/* DELIVERY FORM */}
       <form
         onSubmit={handleSubmit}
-        className="space-y-7 border border-[#E9E5DC] bg-white p-5 shadow-sm sm:p-7 lg:col-span-7"
+        className="space-y-7 border border-[var(--surface-soft)] bg-[var(--surface-elevated)] p-5 shadow-sm sm:p-7 lg:col-span-7"
       >
-        <div className="space-y-2 border-b border-[#E9E5DC] pb-6">
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#6A655E]">
+        <div className="space-y-2 border-b border-[var(--surface-soft)] pb-6">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]">
             Secure Checkout
           </p>
 
-          <h2 className="text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
             Delivery Details
           </h2>
 
@@ -412,7 +412,7 @@ export function CodCheckoutForm() {
         )}
 
         <div className="space-y-4">
-          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#171717]">
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink)]">
             Contact Information
           </h3>
 
@@ -477,8 +477,8 @@ export function CodCheckoutForm() {
           </div>
         </div>
 
-        <div className="space-y-4 border-t border-[#E9E5DC] pt-6">
-          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#171717]">
+        <div className="space-y-4 border-t border-[var(--surface-soft)] pt-6">
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink)]">
             Shipping Address
           </h3>
 
@@ -550,9 +550,9 @@ export function CodCheckoutForm() {
           </label>
         </div>
 
-        <div className="border-t border-[#E9E5DC] pt-6">
-          <div className="mb-5 flex items-center gap-4 border border-[#E9E5DC] bg-[#F4F0E8] p-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#D9D4CA] bg-white">
+        <div className="border-t border-[var(--surface-soft)] pt-6">
+          <div className="mb-5 flex items-center gap-4 border border-[var(--surface-soft)] bg-[var(--bg)] p-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)]">
               <svg
                 width="21"
                 height="21"
@@ -601,8 +601,8 @@ export function CodCheckoutForm() {
       </form>
 
       {/* ORDER SUMMARY */}
-      <aside className="h-fit space-y-6 border border-[#E9E5DC] bg-[#F4F0E8] p-5 shadow-sm sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
-        <div className="flex items-center justify-between border-b border-[#D9D4CA] pb-5">
+      <aside className="h-fit space-y-6 border border-[var(--surface-soft)] bg-[var(--bg)] p-5 shadow-sm sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+        <div className="flex items-center justify-between border-b border-[var(--line)] pb-5">
           <h2 className="text-sm font-bold uppercase tracking-wider text-[#141414]">
             Order Summary
           </h2>
@@ -614,7 +614,7 @@ export function CodCheckoutForm() {
 
         {/* FREE SHIPPING PROGRESS */}
         {amountForFreeShipping > 0 ? (
-          <div className="space-y-3 border border-[#e5e5e0] bg-white p-4">
+          <div className="space-y-3 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-bold uppercase tracking-wide">
                 Free Delivery
@@ -626,7 +626,7 @@ export function CodCheckoutForm() {
             </div>
 
             <div
-              className="h-2 w-full overflow-hidden bg-[#E9E5DC]"
+              className="h-2 w-full overflow-hidden bg-[var(--surface-soft)]"
               role="progressbar"
               aria-label="Free delivery progress"
               aria-valuemin={0}
@@ -634,7 +634,7 @@ export function CodCheckoutForm() {
               aria-valuenow={Math.round(progressPercentage)}
             >
               <div
-                className="h-full bg-[#A52B32] transition-all duration-500"
+                className="h-full bg-[var(--accent)] transition-all duration-500"
                 style={{ width: `${progressPercentage}%` }}
               />
             </div>
@@ -644,7 +644,7 @@ export function CodCheckoutForm() {
             </p>
           </div>
         ) : shippingPkr === 0 ? (
-          <div className="border border-[#e5e5e0] bg-white p-4">
+          <div className="border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4">
             <p className="text-sm font-semibold text-[#141414]">
               You&apos;ve unlocked FREE delivery.
             </p>
@@ -652,11 +652,11 @@ export function CodCheckoutForm() {
         ) : null}
 
         {/* PRODUCTS */}
-        <div className="space-y-4 border-b border-[#E9E5DC] pb-6">
+        <div className="space-y-4 border-b border-[var(--surface-soft)] pb-6">
           {items.map((item) => (
             <div
               key={item.variant_id}
-              className="flex justify-between gap-4 border-b border-[#E9E5DC] pb-3 text-sm last:border-0"
+              className="flex justify-between gap-4 border-b border-[var(--surface-soft)] pb-3 text-sm last:border-0"
             >
               <div className="min-w-0">
                 <p className="break-words font-semibold text-[#141414]">
@@ -692,7 +692,7 @@ export function CodCheckoutForm() {
             </span>
           </div>
 
-          <div className="flex justify-between border-t border-[#D9D4CA] pt-5 text-lg font-bold tracking-tight text-[#171717]">
+          <div className="flex justify-between border-t border-[var(--line)] pt-5 text-lg font-bold tracking-tight text-[var(--ink)]">
             <span>Total Payable</span>
             <span>PKR {totalPkr.toLocaleString()}</span>
           </div>

@@ -8,6 +8,7 @@ import { ProductGallery } from "@/components/ProductGallery";
 import { VariantSelector } from "@/components/VariantSelector";
 import { ProductAccordion } from "@/components/ProductAccordion";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
+import { SavedProductButton } from "@/components/SavedProductButton";
 import { useCart } from "@/components/CartProvider";
 
 interface ProductDetailClientProps {
@@ -158,9 +159,20 @@ export function ProductDetailClient({
                 W-STYLE / MODERN MENSWEAR
               </p>
 
-              <h1 className="text-[26px] font-bold leading-[1.12] tracking-[-0.04em] text-[var(--ink)] sm:text-3xl xl:text-[38px]">
-                {product.title}
-              </h1>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="min-w-0 text-[26px] font-bold leading-[1.12] tracking-[-0.04em] text-[var(--ink)] sm:text-3xl xl:text-[38px]">
+                  {product.title}
+                </h1>
+                <SavedProductButton
+                  product={{
+                    slug: product.slug,
+                    title: product.title,
+                    image_url: product.image_url,
+                    price_pkr: product.price_pkr,
+                  }}
+                  className="shrink-0"
+                />
+              </div>
 
               {product.subtitle && (
                 <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">

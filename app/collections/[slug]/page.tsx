@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { pool } from "@/lib/db";
 import { CatalogShell } from "@/components/CatalogShell";
 
-export default async function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
+async function CollectionContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
 
   const result = await pool.query<{ name: string; description: string | null }>(
@@ -26,7 +27,32 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
           </p>
         )}
       </section>
-      <CatalogShell initialCategory={slug} />
+      <CatalogShell key={slug} initialCategory={slug} />
     </main>
+  );
+}
+
+export default function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[var(--bg)]" aria-busy="true">
+          <section className="container-store border-b border-[var(--line)] py-12 sm:py-16">
+            <div className="h-3 w-36 animate-pulse rounded-sm bg-[var(--surface-soft)]" />
+            <div className="mt-5 h-10 w-64 max-w-[70vw] animate-pulse rounded-sm bg-[var(--surface-soft)]" />
+          </section>
+          <div className="container-store grid grid-cols-2 gap-4 py-8 sm:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="animate-pulse">
+                <div className="aspect-[3/4] bg-[var(--surface-soft)]" />
+                <div className="mt-3 h-3 w-3/4 bg-[var(--surface-soft)]" />
+              </div>
+            ))}
+          </div>
+        </main>
+      }
+    >
+      <CollectionContent params={params} />
+    </Suspense>
   );
 }

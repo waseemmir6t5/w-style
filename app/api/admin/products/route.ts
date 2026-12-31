@@ -4,41 +4,11 @@ import { z } from "zod";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import type { PoolClient } from "pg";
+import { createProductSchema } from "@/lib/admin-product-schema";
 
 const updateStockSchema = z.object({
   variant_id: z.number().int().positive(),
   stock_qty: z.number().int().min(0).max(100000),
-});
-
-const createProductSchema = z.object({
-  category_id: z.number().int().positive().nullable(),
-  slug: z.string().trim().min(2).max(140)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  title: z.string().trim().min(2).max(180),
-  subtitle: z.string().trim().max(220).nullable().optional(),
-  description: z.string().trim().min(5),
-  fabric_info: z.string().trim().max(220).nullable().optional(),
-  care_info: z.string().trim().max(220).nullable().optional(),
-  price_pkr: z.number().int().positive(),
-  compare_at_pkr: z.number().int().positive().nullable().optional(),
-  badge: z.string().trim().max(40).nullable().optional(),
-  is_featured: z.boolean().default(false),
-  is_active: z.boolean().default(true),
-  images: z.array(
-    z.object({
-      url: z.string().url().max(2048),
-      alt_text: z.string().trim().max(200).nullable().optional(),
-    })
-  ).default([]),
-  variants: z.array(
-    z.object({
-      sku: z.string().trim().min(2).max(80),
-      size: z.string().trim().min(1).max(30),
-      color: z.string().trim().min(1).max(50),
-      color_hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-      stock_qty: z.number().int().min(0).max(100000),
-    })
-  ).min(1).max(100),
 });
 
 export async function GET() {
@@ -136,7 +106,19 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      products: productsRes.rows,
+      products: productsRes.rows.map((product) => ({
+        ...product,
+        variants: variantsRes.rows
+          .filter((variant) => Number(variant.product_id) === Number(product.id))
+          .map((variant) => ({
+            id: Number(variant.variant_id),
+            sku: variant.sku,
+            size: variant.size,
+            color: variant.color,
+            color_hex: variant.color_hex,
+            stock_qty: Number(variant.stock_qty),
+          })),
+      })),
       variants: variantsRes.rows,
     });
   } catch (error) {
@@ -194,39 +176,6 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
-
-    // Prevent duplicate variant combinations and SKUs.
-    const skus = data.variants.map((variant) => variant.sku);
-    const combinations = data.variants.map(
-      (variant) => `${variant.size.toLowerCase()}::${variant.color.toLowerCase()}`
-    );
-
-    if (
-      new Set(skus).size !== skus.length ||
-      new Set(combinations).size !== combinations.length
-    ) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "Duplicate SKU or size/color combination",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (
-      data.compare_at_pkr !== undefined &&
-      data.compare_at_pkr !== null &&
-      data.compare_at_pkr <= data.price_pkr
-    ) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "Compare-at price must be greater than selling price",
-        },
-        { status: 400 }
-      );
-    }
 
     client = await pool.connect();
 

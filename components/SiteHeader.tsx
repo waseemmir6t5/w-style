@@ -25,6 +25,8 @@ const navigation = [
     href: "/collections/trousers",
   },
   { label: "T-Shirts", href: "/collections/t-shirts" }, { label: "Jackets", href: "/collections/jackets" }, { label: "Jeans", href: "/collections/jeans" }, { label: "Shoes", href: "/collections/shoes" },
+  { label: "Outfit Builder", href: "/outfit-builder" },
+  { label: "Runway", href: "/runway" },
   {
     label: "All Products",
     href: "/products",
@@ -37,7 +39,7 @@ const navigation = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { itemCount, hydrated, openCart, openSearch } = useCart();
+  const { itemCount, hydrated, isCartOpen, openCart, closeCart, openSearch } = useCart();
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -49,6 +51,13 @@ export function SiteHeader() {
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
+
+    if (pathname === "/admin-preview") {
+      return () => {
+        active = false;
+        controller.abort();
+      };
+    }
 
     async function loadUser() {
       try {
@@ -77,7 +86,11 @@ export function SiteHeader() {
       active = false;
       controller.abort();
     };
-  }, []);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname === "/admin-preview" && isCartOpen) closeCart();
+  }, [pathname, isCartOpen, closeCart]);
   const [prevPathname, setPrevPathname] = useState(pathname);
 
   if (prevPathname !== pathname) {
@@ -113,15 +126,16 @@ export function SiteHeader() {
     firstLink?.focus();
   }, [mobileMenuOpen]);
 
+  const visibleUser = pathname === "/admin-preview" ? null : user;
   const accountHref =
-    user?.role === "admin"
+    visibleUser?.role === "admin"
       ? "/admin"
-      : user
+      : visibleUser
         ? "/dashboard"
         : "/login";
 
-  const accountLabel = user
-    ? user.role === "admin"
+  const accountLabel = visibleUser
+    ? visibleUser.role === "admin"
       ? "Admin"
       : "Account"
     : "Login";
@@ -156,7 +170,7 @@ export function SiteHeader() {
             onClick={closeMobileMenu}
             className="group flex shrink-0 flex-col justify-center"
           >
-            <span className="text-[22px] font-bold leading-none tracking-[-0.075em] text-[var(--ink)] transition-opacity duration-200 group-hover:opacity-70 sm:text-[24px]">
+            <span className="font-serif text-[22px] font-normal leading-none tracking-[-0.035em] text-[var(--ink)] transition-opacity duration-200 group-hover:opacity-70 sm:text-[24px]">
               W-STYLE
             </span>
 
@@ -164,40 +178,6 @@ export function SiteHeader() {
               Modern Menswear
             </span>
           </Link>
-
-          {/* DESKTOP NAVIGATION */}
-          <nav
-            aria-label="Main navigation"
-            className="hidden h-full items-center gap-5 lg:flex"
-          >
-            {navigation.map((item) => {
-              const active = isActive(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`group relative flex h-full items-center whitespace-nowrap text-[11px] font-medium tracking-[0.015em] transition-colors duration-200 ${
-                    active
-                      ? "text-[var(--ink)]"
-                      : "text-[var(--muted)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {item.label}
-
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-0 bottom-[17px] h-px origin-left bg-[var(--accent)] transition-transform duration-300 motion-reduce:transition-none ${
-                      active
-                        ? "scale-x-100"
-                        : "scale-x-0 group-hover:scale-x-100"
-                    }`}
-                  />
-                </Link>
-              );
-            })}
-          </nav>
 
           {/* HEADER ACTIONS */}
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -215,7 +195,7 @@ export function SiteHeader() {
             {/* ACCOUNT */}
             <Link
               href={accountHref}
-              aria-label={user ? "Open account" : "Sign in"}
+              aria-label={visibleUser ? "Open account" : "Sign in"}
               className="icon-button flex items-center gap-1.5 text-[var(--ink)] transition-opacity hover:opacity-60"
             >
               <UserIcon className="h-5 w-5" />
@@ -226,23 +206,25 @@ export function SiteHeader() {
             </Link>
 
             {/* SHOPPING BAG */}
-            <button
-              type="button"
-              onClick={openCart}
-              aria-label={`Open shopping bag, ${headerMounted && hydrated ? itemCount : 0} items`}
-              className="icon-button relative text-[var(--ink)] transition-opacity hover:opacity-60"
-            >
-              <BagIcon className="h-5 w-5" />
+            {pathname !== "/admin-preview" && (
+              <button
+                type="button"
+                onClick={openCart}
+                aria-label={`Open shopping bag, ${headerMounted && hydrated ? itemCount : 0} items`}
+                className="icon-button relative text-[var(--ink)] transition-opacity hover:opacity-60"
+              >
+                <BagIcon className="h-5 w-5" />
 
-              {headerMounted && hydrated && itemCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[10px] font-semibold text-[var(--button-text)] ring-2 ring-[var(--bg)]"
-                >
-                  {itemCount > 99 ? "99+" : itemCount}
-                </span>
-              )}
-            </button>
+                {headerMounted && hydrated && itemCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[10px] font-semibold text-[var(--button-text)] ring-2 ring-[var(--bg)]"
+                  >
+                    {itemCount > 99 ? "99+" : itemCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* MOBILE MENU BUTTON */}
             <button

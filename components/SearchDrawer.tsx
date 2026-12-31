@@ -41,11 +41,11 @@ export function SearchDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Search W-Style products"
-        className="w-search-panel flex h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden bg-[#F4F0E8] text-[#171717] shadow-2xl"
+        className="w-search-panel flex h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden bg-[var(--bg)] text-[var(--ink)] shadow-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DDD7CC] px-4 py-4 sm:px-9 sm:py-6">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-4 sm:px-9 sm:py-6">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#A52B32]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--accent)]">
               W-STYLE / DISCOVER
             </p>
             <h2 className="mt-2 text-2xl font-black uppercase tracking-tight">
@@ -58,11 +58,11 @@ export function SearchDrawer() {
         </div>
 
         <div className="shrink-0 px-4 pt-5 sm:px-9 sm:pt-10">
-          <label htmlFor="w-style-search" className="mb-3 block text-[10px] font-bold uppercase tracking-[0.2em] text-[#6A655E]">
+          <label htmlFor="w-style-search" className="mb-3 block text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--muted)]">
             What are you looking for?
           </label>
-          <div className="flex items-center gap-3 border-b-2 border-[#171717] pb-4 transition-colors focus-within:border-[#A52B32]">
-            <SearchIcon className="h-6 w-6 shrink-0 text-[#A52B32]" />
+          <div className="flex items-center gap-3 border-b-2 border-[var(--ink)] pb-4 transition-colors focus-within:border-[var(--accent)]">
+            <SearchIcon className="h-6 w-6 shrink-0 text-[var(--accent)]" />
             <input
               id="w-style-search"
               type="search"
@@ -73,12 +73,12 @@ export function SearchDrawer() {
               className="min-w-0 flex-1 bg-transparent text-lg font-medium outline-none placeholder:text-[#A49C91] sm:text-2xl"
             />
             {query && (
-              <button type="button" onClick={() => setQuery("")} className="text-[10px] font-bold uppercase tracking-widest text-[#6A655E] hover:text-[#A52B32]">
+              <button type="button" onClick={() => setQuery("")} className="text-[10px] font-bold uppercase tracking-widest text-[var(--muted)] hover:text-[var(--accent)]">
                 Clear
               </button>
             )}
           </div>
-          <p className="mt-4 text-[10px] uppercase tracking-widest text-[#8A8177]">
+          <p className="mt-4 text-[10px] uppercase tracking-widest text-[var(--muted)]">
             Search products, styles and collections
           </p>
         </div>
@@ -89,7 +89,7 @@ export function SearchDrawer() {
               {query.trim() ? "Search results" : "Discover W-Style"}
             </h3>
             {loading && (
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#A52B32]">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent)]">
                 Searching...
               </span>
             )}
@@ -114,9 +114,9 @@ export function SearchDrawer() {
                   key={p.id}
                   href={`/products/${p.slug}`}
                   onClick={closeSearch}
-                  className="group flex min-w-0 gap-3 border border-[#DDD7CC] bg-[#FFFDF8] p-2.5 sm:gap-4 sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-[#A52B32] hover:shadow-lg"
+                  className="group flex min-w-0 gap-3 border border-[var(--line)] bg-[var(--surface-elevated)] p-2.5 sm:gap-4 sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)] hover:shadow-lg"
                 >
-                  <div className="h-24 w-[68px] shrink-0 sm:h-28 sm:w-20 overflow-hidden bg-[#E9E5DC]">
+                  <div className="h-24 w-[68px] shrink-0 sm:h-28 sm:w-20 overflow-hidden bg-[var(--surface-soft)]">
                     <img
                       src={p.image_url}
                       alt={p.title}
@@ -125,10 +125,10 @@ export function SearchDrawer() {
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-center">
                     <p className="line-clamp-2 text-sm font-bold uppercase tracking-tight">{p.title}</p>
-                    <p className="mt-2 text-xs font-semibold text-[#A52B32]">
+                    <p className="mt-2 text-xs font-semibold text-[var(--accent)]">
                       PKR {p.price_pkr.toLocaleString("en-PK")}
                     </p>
-                    <span className="mt-3 text-[9px] font-bold uppercase tracking-widest text-[#6A655E] transition-colors group-hover:text-[#A52B32]">
+                    <span className="mt-3 text-[9px] font-bold uppercase tracking-widest text-[var(--muted)] transition-colors group-hover:text-[var(--accent)]">
                       View product ↗
                     </span>
                   </div>
@@ -136,18 +136,18 @@ export function SearchDrawer() {
               ))}
             </div>
           ) : query.trim() ? (
-            <p className="py-12 text-center text-sm text-[#6A655E]">
+            <p className="py-12 text-center text-sm text-[var(--muted)]">
               No matching products found. Try another search.
             </p>
           ) : (
-            <p className="py-12 text-center text-sm text-[#8A8177]">
+            <p className="py-12 text-center text-sm text-[var(--muted)]">
               Start typing to discover your next favourite style.
             </p>
           )}
         </div>
 
-        <div className="shrink-0 border-t border-[#DDD7CC] px-4 py-4 sm:px-9">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#8A8177]">
+        <div className="shrink-0 border-t border-[var(--line)] px-4 py-4 sm:px-9">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
             W-STYLE / MODERN MENSWEAR
           </p>
         </div>

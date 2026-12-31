@@ -30,8 +30,8 @@ export function OrderReceiptCard({
   items: ReceiptItem[];
 }) {
   return (
-    <section className="overflow-hidden border border-[#DDD7CC] bg-[#FFFDF8] shadow-[0_20px_60px_rgba(23,23,23,0.08)]">
-      <div className="bg-[#171717] px-6 py-8 text-white sm:px-9 sm:py-10">
+    <section className="overflow-hidden border border-[var(--line)] bg-[var(--surface-elevated)] shadow-[0_20px_60px_rgba(23,23,23,0.08)]">
+      <div className="bg-[var(--ink)] px-6 py-8 text-white sm:px-9 sm:py-10">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="mb-4 inline-flex items-center gap-2 border border-white/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
@@ -42,13 +42,13 @@ export function OrderReceiptCard({
               Thank you for shopping with W-Style
             </p>
             <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
-              Order confirmed<span className="text-[#A52B32]">.</span>
+              Order confirmed<span className="text-[var(--accent)]">.</span>
             </h2>
             <p className="mt-2 text-sm text-white/60">
               Your order number is {order.order_number}
             </p>
           </div>
-          <div className="flex w-fit items-center gap-2 border border-white/20 bg-white/5 px-4 py-3">
+          <div className="flex w-fit items-center gap-2 border border-white/20 bg-[var(--surface-elevated)]/5 px-4 py-3">
             <span className="h-2 w-2 rounded-full bg-[#C5A58B]" />
             <span className="text-xs font-bold uppercase tracking-wider">
               {order.status}
@@ -58,47 +58,47 @@ export function OrderReceiptCard({
       </div>
 
       <div className="space-y-8 p-6 sm:p-9">
-        <div className="grid grid-cols-1 gap-5 border-b border-[#DDD7CC] pb-7 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 border-b border-[var(--line)] pb-7 sm:grid-cols-3">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#F4F0E8] text-[#A52B32]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[var(--bg)] text-[var(--accent)]">
               <Package size={18} />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8A8177]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
                 Recipient
               </p>
-              <p className="mt-1 text-sm font-bold text-[#171717]">
+              <p className="mt-1 text-sm font-bold text-[var(--ink)]">
                 {order.customer_name}
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#F4F0E8] text-[#A52B32]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[var(--bg)] text-[var(--accent)]">
               <MapPin size={18} />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8A8177]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
                 Delivery city
               </p>
-              <p className="mt-1 text-sm font-bold text-[#171717]">
+              <p className="mt-1 text-sm font-bold text-[var(--ink)]">
                 {order.city}
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#F4F0E8] text-[#A52B32]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[var(--bg)] text-[var(--accent)]">
               <CreditCard size={18} />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8A8177]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
                 Payment method
               </p>
-              <p className="mt-1 text-sm font-bold text-[#171717]">
+              <p className="mt-1 text-sm font-bold text-[var(--ink)]">
                 {order.payment_method}
               </p>
-              <p className="mt-0.5 text-xs text-[#6A655E]">
+              <p className="mt-0.5 text-xs text-[var(--muted)]">
                 Pay when your order arrives
               </p>
             </div>
@@ -107,29 +107,29 @@ export function OrderReceiptCard({
 
         <div>
           <div className="mb-5 flex items-center justify-between gap-3">
-            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#171717]">
+            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[var(--ink)]">
               Order summary
             </h3>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A8177]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               {items.length} {items.length === 1 ? "item" : "items"}
             </span>
           </div>
 
-          <div className="divide-y divide-[#E9E5DC]">
+          <div className="divide-y divide-[var(--surface-soft)]">
             {items.map((item, idx) => (
               <div
                 key={`${item.sku}-${idx}`}
                 className="flex flex-col justify-between gap-3 py-4 first:pt-0 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#171717]">
+                  <p className="text-sm font-bold text-[var(--ink)]">
                     {item.title}
                   </p>
-                  <p className="mt-1 text-xs text-[#6A655E]">
+                  <p className="mt-1 text-xs text-[var(--muted)]">
                     {item.color} · Size {item.size} · SKU {item.sku} · Qty {item.quantity}
                   </p>
                 </div>
-                <p className="shrink-0 text-sm font-bold text-[#171717]">
+                <p className="shrink-0 text-sm font-bold text-[var(--ink)]">
                   PKR {(item.unit_price_pkr * item.quantity).toLocaleString("en-PK")}
                 </p>
               </div>
@@ -137,13 +137,13 @@ export function OrderReceiptCard({
           </div>
         </div>
 
-        <div className="border-t border-[#DDD7CC] pt-5">
+        <div className="border-t border-[var(--line)] pt-5">
           <div className="ml-auto max-w-sm space-y-3">
-            <div className="flex justify-between text-sm text-[#6A655E]">
+            <div className="flex justify-between text-sm text-[var(--muted)]">
               <span>Subtotal</span>
               <span>PKR {order.subtotal_pkr.toLocaleString("en-PK")}</span>
             </div>
-            <div className="flex justify-between text-sm text-[#6A655E]">
+            <div className="flex justify-between text-sm text-[var(--muted)]">
               <span>Shipping</span>
               <span className={order.shipping_pkr === 0 ? "font-bold text-[#58734C]" : ""}>
                 {order.shipping_pkr === 0
@@ -151,37 +151,37 @@ export function OrderReceiptCard({
                   : `PKR ${order.shipping_pkr.toLocaleString("en-PK")}`}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-[#DDD7CC] pt-4">
-              <span className="text-xs font-black uppercase tracking-wider text-[#171717]">
+            <div className="flex items-center justify-between border-t border-[var(--line)] pt-4">
+              <span className="text-xs font-black uppercase tracking-wider text-[var(--ink)]">
                 Collect on delivery
               </span>
-              <span className="text-xl font-black tracking-tight text-[#171717]">
+              <span className="text-xl font-black tracking-tight text-[var(--ink)]">
                 PKR {order.total_pkr.toLocaleString("en-PK")}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="border border-[#E9E5DC] bg-[#F4F0E8] p-4 sm:p-5">
-          <p className="text-sm font-bold text-[#171717]">
+        <div className="border border-[var(--surface-soft)] bg-[var(--bg)] p-4 sm:p-5">
+          <p className="text-sm font-bold text-[var(--ink)]">
             What happens next?
           </p>
-          <p className="mt-1 text-xs leading-6 text-[#6A655E]">
-            Keep your order number handy to check the latest delivery status. Pay the displayed amount when your parcel arrives.
+          <p className="mt-1 text-xs leading-6 text-[var(--muted)]">
+            Keep your order number and checkout phone number handy to check the latest delivery status. Pay the displayed amount when your parcel arrives.
           </p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link
             href={`/track-order?order=${encodeURIComponent(order.order_number)}`}
-            className="group flex min-h-13 flex-1 items-center justify-center gap-2 bg-[#171717] px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32]"
+            className="group flex min-h-13 flex-1 items-center justify-center gap-2 bg-[var(--ink)] px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
           >
             Track order status
             <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
           </Link>
           <Link
             href="/dashboard"
-            className="flex min-h-13 flex-1 items-center justify-center border border-[#BDB4A7] px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-[#171717] transition-colors hover:border-[#171717] hover:bg-[#F4F0E8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32]"
+            className="flex min-h-13 flex-1 items-center justify-center border border-[var(--line-strong)] px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:bg-[var(--bg)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
           >
             View dashboard
           </Link>

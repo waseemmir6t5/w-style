@@ -98,6 +98,8 @@ export function CartProvider({
 
   /* Load owner-controlled shipping settings. */
   useEffect(() => {
+    if (window.location.pathname === "/admin-preview") return;
+
     let cancelled = false;
 
     async function loadShippingSettings() {

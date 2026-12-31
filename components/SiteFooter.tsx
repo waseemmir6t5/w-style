@@ -85,7 +85,7 @@ export function SiteFooter() {
               aria-label="W-Style homepage"
               className="group inline-flex flex-col"
             >
-              <span className="text-[27px] font-bold leading-none tracking-[-0.075em] transition-opacity duration-200 group-hover:opacity-65">
+              <span className="font-serif text-[27px] font-normal leading-none tracking-[-0.035em] transition-opacity duration-200 group-hover:opacity-65">
                 W-STYLE
               </span>
 

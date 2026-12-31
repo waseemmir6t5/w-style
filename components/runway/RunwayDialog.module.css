@@ -1,0 +1,45 @@
+.backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background: rgb(20 19 18 / 56%);
+  padding: 24px;
+}
+
+.dialog {
+  max-height: min(92svh, 900px);
+  overflow-y: auto;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 4px;
+  outline: none;
+  background: var(--bg);
+  box-shadow: 0 22px 80px rgb(0 0 0 / 26%);
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 750px) {
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dialog {
+    max-height: 92svh;
+    border-radius: 20px 20px 0 0;
+  }
+}

@@ -76,10 +76,10 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[#F4F0E8] px-4 py-12 sm:px-6 sm:py-16">
-      <div className="w-full max-w-lg border border-[#DDD7CC] bg-[#FFFDF8] p-6 shadow-[0_24px_70px_rgba(23,23,23,0.08)] sm:p-10">
-        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#A52B32]">Account Recovery</p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-[#171717] sm:text-4xl">Forgot Password</h1>
+    <div className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[var(--bg)] px-4 py-12 sm:px-6 sm:py-16">
+      <div className="w-full max-w-lg border border-[var(--line)] bg-[var(--surface-elevated)] p-6 shadow-[0_24px_70px_rgba(23,23,23,0.08)] sm:p-10">
+        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--accent)]">Account Recovery</p>
+        <h1 className="mt-3 text-3xl font-black tracking-tight text-[var(--ink)] sm:text-4xl">Forgot Password</h1>
 
         {error && (
           <div className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -89,20 +89,20 @@ export default function ForgotPasswordPage() {
 
         {step === "email" && (
           <form onSubmit={handleRequestOtp} className="mt-8 space-y-5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#393631]">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
               Email Address
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-2 h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="mt-2 h-13 w-full border border-[var(--line-strong)] bg-transparent px-4 text-sm text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
                 placeholder="you@example.com"
               />
             </label>
             <button
               disabled={loading}
-              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-14 w-full items-center justify-center bg-[var(--ink)] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Sending OTP..." : "Send Email OTP"}
             </button>
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
                 Local dev OTP: <strong>{devOtp}</strong>
               </p>
             )}
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#393631]">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
               6-Digit Email OTP
               <input
                 type="text"
@@ -125,13 +125,13 @@ export default function ForgotPasswordPage() {
                 required
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                className="mt-2 h-14 w-full border border-[#CFC8BC] bg-transparent px-4 text-center text-xl font-bold tracking-[0.4em] text-[#171717] outline-none transition-colors focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="mt-2 h-14 w-full border border-[var(--line-strong)] bg-transparent px-4 text-center text-xl font-bold tracking-[0.4em] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
                 placeholder="123456"
               />
             </label>
             <button
               disabled={loading}
-              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-14 w-full items-center justify-center bg-[var(--ink)] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Verifying..." : "Verify OTP"}
             </button>
@@ -140,7 +140,7 @@ export default function ForgotPasswordPage() {
 
         {step === "password" && (
           <form onSubmit={handleResetPassword} className="mt-8 space-y-5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#393631]">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
               New Password (min 8 chars)
               <input
                 type="password"
@@ -148,12 +148,12 @@ export default function ForgotPasswordPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-2 h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="mt-2 h-13 w-full border border-[var(--line-strong)] bg-transparent px-4 text-sm text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
               />
             </label>
             <button
               disabled={loading}
-              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-14 w-full items-center justify-center bg-[var(--ink)] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Updating..." : "Reset Password"}
             </button>
@@ -165,7 +165,7 @@ export default function ForgotPasswordPage() {
             <p className="text-sm text-[#141414]">Password reset complete. You can now sign in.</p>
             <Link
               href="/login"
-              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32]"
+              className="flex h-14 w-full items-center justify-center bg-[var(--ink)] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[var(--accent)]"
             >
               Go to Login
             </Link>

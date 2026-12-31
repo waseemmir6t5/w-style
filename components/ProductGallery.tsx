@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ProductImage } from "@/types/store";
 
 interface ProductGalleryProps {
@@ -17,10 +17,11 @@ export function ProductGallery({
   title,
   onImageChange,
 }: ProductGalleryProps) {
-  const list =
-    images.length > 0
-      ? images
-      : [
+  const list = useMemo(
+    () =>
+      images.length > 0
+        ? images
+        : [
           {
             id: 0,
             product_id: 0,
@@ -28,7 +29,9 @@ export function ProductGallery({
             alt_text: title,
             sort_order: 0,
           },
-        ];
+          ],
+    [fallbackUrl, images, title]
+  );
 
   const [activeIdx, setActiveIdx] = useState(0);
 
@@ -103,6 +106,8 @@ export function ProductGallery({
           key={current.url}
           src={current.url}
           alt={current.alt_text || title}
+          width={800}
+          height={1000}
           fetchPriority="high"
           decoding="async"
           draggable={false}

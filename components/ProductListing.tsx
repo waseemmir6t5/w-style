@@ -22,7 +22,7 @@ const PRICES: Record<string, [string, number, number]> = {
 };
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const PER_PAGE = 24;
-const field = "w-full rounded-sm border border-[#e5e5e0] bg-white px-4 py-3 text-sm";
+const field = "w-full rounded-sm border border-[#e5e5e0] bg-[var(--surface-elevated)] px-4 py-3 text-sm";
 
 export async function ProductListing({ slug, search }: { slug?: string; search: Search }) {
   const get = (k: string) => (typeof search[k] === "string" ? (search[k] as string).trim() : "");

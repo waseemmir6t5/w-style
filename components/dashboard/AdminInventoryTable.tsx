@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export interface AdminVariantRow {
   variant_id: number;
@@ -39,24 +40,42 @@ const ORDER_STATUSES: AdminOrderRow["status"][] = [
 export function AdminInventoryTable({
   initialOrders,
   initialVariants,
+  demoMode = false,
 }: {
   initialOrders: AdminOrderRow[];
   initialVariants: AdminVariantRow[];
+  demoMode?: boolean;
 }) {
-  const [orders, setOrders] = useState<AdminOrderRow[]>(initialOrders);
-  const [variants, setVariants] = useState<AdminVariantRow[]>(initialVariants);
-  const [stockDrafts, setStockDrafts] = useState<Record<number, number>>(() => {
-    const map: Record<number, number> = {};
-    for (const v of initialVariants) map[v.variant_id] = v.stock_qty;
-    return map;
-  });
+  const [demoOrderStatuses, setDemoOrderStatuses] = useState<Record<number, AdminOrderRow["status"]>>({});
+  const [demoStockQuantities, setDemoStockQuantities] = useState<Record<number, number>>({});
+  const [stockDrafts, setStockDrafts] = useState<Record<number, number>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const router = useRouter();
+  const orders = demoMode
+    ? initialOrders.map((order) => ({
+        ...order,
+        status: demoOrderStatuses[order.id] ?? order.status,
+      }))
+    : initialOrders;
+  const variants = demoMode
+    ? initialVariants.map((variant) => ({
+        ...variant,
+        stock_qty: demoStockQuantities[variant.variant_id] ?? variant.stock_qty,
+      }))
+    : initialVariants;
 
   async function updateOrderStatus(orderId: number, status: AdminOrderRow["status"]) {
     const key = `order-${orderId}`;
     setBusyId(key);
     setMessage(null);
+    if (demoMode) {
+      const order = orders.find((item) => item.id === orderId);
+      setDemoOrderStatuses((current) => ({ ...current, [orderId]: status }));
+      setMessage(`Sample order ${order?.order_number ?? orderId} updated in this preview only.`);
+      setBusyId(null);
+      return;
+    }
     try {
       const res = await fetch("/api/admin/orders", {
         method: "PATCH",
@@ -68,15 +87,16 @@ export function AdminInventoryTable({
         setMessage(data?.error || "Failed to update order status.");
         return;
       }
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
       setMessage(`Order #${data.order?.order_number || orderId} marked as ${status}.`);
+      router.refresh();
     } finally {
       setBusyId(null);
     }
   }
 
   async function saveStock(variantId: number) {
-    const qty = Number(stockDrafts[variantId]);
+    const currentVariant = variants.find((variant) => variant.variant_id === variantId);
+    const qty = Number(stockDrafts[variantId] ?? currentVariant?.stock_qty);
     if (!Number.isInteger(qty) || qty < 0) {
       setMessage("Stock quantity must be 0 or greater.");
       return;
@@ -84,6 +104,13 @@ export function AdminInventoryTable({
     const key = `var-${variantId}`;
     setBusyId(key);
     setMessage(null);
+    if (demoMode) {
+      const variant = currentVariant;
+      setDemoStockQuantities((current) => ({ ...current, [variantId]: qty }));
+      setMessage(`Sample stock for ${variant?.sku ?? variantId} updated locally to ${qty}.`);
+      setBusyId(null);
+      return;
+    }
     try {
       const res = await fetch("/api/admin/products", {
         method: "PATCH",
@@ -95,10 +122,8 @@ export function AdminInventoryTable({
         setMessage(data?.error || "Failed to update stock.");
         return;
       }
-      setVariants((prev) =>
-        prev.map((v) => (v.variant_id === variantId ? { ...v, stock_qty: qty } : v))
-      );
       setMessage(`Updated stock for ${data.variant?.sku || variantId} to ${qty}.`);
+      router.refresh();
     } finally {
       setBusyId(null);
     }
@@ -107,16 +132,16 @@ export function AdminInventoryTable({
   return (
     <div className="space-y-12">
       {message && (
-        <div className="border border-[#171717]/20 bg-[#F4F0E8] px-4 py-3 text-sm font-medium text-[#171717]">
+        <div className="border border-[var(--ink)]/20 bg-[var(--bg)] px-4 py-3 text-sm font-medium text-[var(--ink)]">
           {message}
         </div>
       )}
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6A655E]">Order management</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[#171717]">COD Orders Queue</h2></div><span className="border border-[#E9E5DC] bg-[#F4F0E8] px-3 py-1.5 text-xs font-semibold">{orders.length} Orders</span></div>
-        <div className="overflow-x-auto border border-[#E9E5DC] bg-white shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Order management</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[var(--ink)]">COD Orders Queue</h2></div><span className="border border-[var(--surface-soft)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">{orders.length} Orders</span></div>
+        <div className="overflow-x-auto border border-[var(--surface-soft)] bg-[var(--surface-elevated)] shadow-sm">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E9E5DC] bg-[#F4F0E8] text-[10px] uppercase tracking-wider text-[#6A655E]">
+            <thead className="border-b border-[var(--surface-soft)] bg-[var(--bg)] text-[10px] uppercase tracking-wider text-[var(--muted)]">
               <tr>
                 <th className="px-4 py-4">Order</th>
                 <th className="px-4 py-4">Customer</th>
@@ -125,9 +150,9 @@ export function AdminInventoryTable({
                 <th className="px-4 py-4">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E9E5DC]">
+            <tbody className="divide-y divide-[var(--surface-soft)]">
               {orders.map((o) => (
-                <tr key={o.id} className="transition-colors hover:bg-[#F4F0E8]/60">
+                <tr key={o.id} className="transition-colors hover:bg-[var(--bg)]/60">
                   <td className="px-4 py-4 font-semibold">{o.order_number}</td>
                   <td className="px-4 py-4">
                     <p className="font-medium">{o.customer_name}</p>
@@ -142,7 +167,7 @@ export function AdminInventoryTable({
                       onChange={(e) =>
                         void updateOrderStatus(o.id, e.target.value as AdminOrderRow["status"])
                       }
-                      className="min-w-[125px] border border-[#E9E5DC] bg-white px-3 py-2 text-xs font-semibold uppercase outline-none transition focus:border-[#171717] disabled:cursor-wait disabled:opacity-50"
+                      className="min-w-[125px] border border-[var(--surface-soft)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold uppercase outline-none transition focus:border-[var(--ink)] disabled:cursor-wait disabled:opacity-50"
                     >
                       {ORDER_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -159,10 +184,10 @@ export function AdminInventoryTable({
       </section>
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6A655E]">Inventory management</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[#171717]">Variant Stock Control</h2></div><span className="border border-[#E9E5DC] bg-[#F4F0E8] px-3 py-1.5 text-xs font-semibold">{variants.length} Variants</span></div>
-        <div className="overflow-x-auto border border-[#E9E5DC] bg-white shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">Inventory management</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[var(--ink)]">Variant Stock Control</h2></div><span className="border border-[var(--surface-soft)] bg-[var(--bg)] px-3 py-1.5 text-xs font-semibold">{variants.length} Variants</span></div>
+        <div className="overflow-x-auto border border-[var(--surface-soft)] bg-[var(--surface-elevated)] shadow-sm">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E9E5DC] bg-[#F4F0E8] text-[10px] uppercase tracking-wider text-[#6A655E]">
+            <thead className="border-b border-[var(--surface-soft)] bg-[var(--bg)] text-[10px] uppercase tracking-wider text-[var(--muted)]">
               <tr>
                 <th className="px-4 py-4">SKU</th>
                 <th className="px-4 py-4">Product</th>
@@ -171,9 +196,9 @@ export function AdminInventoryTable({
                 <th className="px-4 py-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E9E5DC]">
+            <tbody className="divide-y divide-[var(--surface-soft)]">
               {variants.map((v) => (
-                <tr key={v.variant_id} className="transition-colors hover:bg-[#F4F0E8]/60">
+                <tr key={v.variant_id} className="transition-colors hover:bg-[var(--bg)]/60">
                   <td className="px-4 py-4 font-mono text-xs">{v.sku}</td>
                   <td className="px-4 py-4 font-medium">{v.title}</td>
                   <td className="px-4 py-4 text-xs text-[#5b6168]">
@@ -190,7 +215,7 @@ export function AdminInventoryTable({
                           [v.variant_id]: Number(e.target.value),
                         }))
                       }
-                      className="w-24 border border-[#E9E5DC] bg-white px-3 py-2 text-sm tabular-nums outline-none transition focus:border-[#171717]"
+                      className="w-24 border border-[var(--surface-soft)] bg-[var(--surface-elevated)] px-3 py-2 text-sm tabular-nums outline-none transition focus:border-[var(--ink)]"
                     />
                   </td>
                   <td className="px-4 py-4 text-right">
@@ -200,7 +225,7 @@ export function AdminInventoryTable({
                       onClick={() => void saveStock(v.variant_id)}
                       className="btn-secondary px-4 py-2 text-xs font-semibold transition-opacity disabled:cursor-wait disabled:opacity-50"
                     >
-                      Save
+                      {demoMode ? "Apply preview" : "Save"}
                     </button>
                   </td>
                 </tr>

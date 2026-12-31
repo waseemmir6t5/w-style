@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
+import { SavedItemsProvider } from "@/components/SavedItemsProvider";
+import { StorefrontLiveRefresh } from "@/components/StorefrontLiveRefresh";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -47,22 +49,27 @@ export default function RootLayout({
     <html lang="en" className={plusJakarta.variable}>
       <body className="font-sans antialiased min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] transition-colors duration-200">
         <CartProvider>
-          <AnnouncementBar />
+          <SavedItemsProvider>
+            <Suspense fallback={null}>
+              <StorefrontLiveRefresh />
+            </Suspense>
+            <AnnouncementBar />
 
-          <Suspense
-            fallback={
-              <div
-                aria-hidden="true"
-                className="h-[72px] border-b border-[var(--line)] bg-[var(--bg)]"
-              />
-            }
-          >
-            <SiteHeader />
-          </Suspense>
+            <Suspense
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="h-[72px] border-b border-[var(--line)] bg-[var(--bg)]"
+                />
+              }
+            >
+              <SiteHeader />
+            </Suspense>
 
-          <main className="flex-1">{children}</main>
+            <main className="flex-1">{children}</main>
 
-          <SiteFooter />
+            <SiteFooter />
+          </SavedItemsProvider>
         </CartProvider>
       </body>
     </html>

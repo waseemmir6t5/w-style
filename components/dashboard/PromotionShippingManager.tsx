@@ -102,7 +102,7 @@ const TABS: { id: Tab; label: string; description: string }[] = [
 ];
 
 const inputClass =
-  "w-full border border-[#deded8] bg-white px-3 py-2.5 text-sm text-[#17191b] outline-none transition focus:border-[#17191b]";
+  "w-full border border-[#deded8] bg-[var(--surface-elevated)] px-3 py-2.5 text-sm text-[#17191b] outline-none transition focus:border-[#17191b]";
 
 const labelClass = "block space-y-1.5 text-xs font-semibold text-[#45494d]";
 
@@ -110,7 +110,7 @@ const buttonPrimary =
   "bg-[#141414] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
 
 const buttonSecondary =
-  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold transition hover:border-[#141414] disabled:opacity-50";
+  "border border-[#d9d9d2] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold transition hover:border-[#141414] disabled:opacity-50";
 
 function formatPKR(value: number) {
   return `PKR ${Number(value || 0).toLocaleString("en-PK")}`;
@@ -174,7 +174,7 @@ function Toggle({
   description?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 border border-[#e6e6e0] bg-white p-4">
+    <label className="flex cursor-pointer items-center justify-between gap-4 border border-[#e6e6e0] bg-[var(--surface-elevated)] p-4">
       <span className="space-y-1">
         <span className="block text-sm font-semibold text-[#17191b]">{label}</span>
         {description && (
@@ -536,7 +536,7 @@ export function PromotionShippingManager() {
           { label: "Coupon codes", value: coupons.length },
           { label: "Active coupons", value: activeCoupons },
         ].map((stat) => (
-          <div key={stat.label} className="border border-[#e5e5e0] bg-white p-4">
+          <div key={stat.label} className="border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#777d81]">
               {stat.label}
             </p>
@@ -576,7 +576,7 @@ export function PromotionShippingManager() {
       </div>
 
       {loading ? (
-        <div className="border border-[#e5e5e0] bg-white p-12 text-center">
+        <div className="border border-[#e5e5e0] bg-[var(--surface-elevated)] p-12 text-center">
           <p className="text-sm font-semibold">Loading commerce settings...</p>
           <p className="mt-1 text-xs text-[#777d81]">Connecting to W-Style database</p>
         </div>
@@ -671,7 +671,7 @@ export function PromotionShippingManager() {
                 {promotions.length === 0 ? (
                   <p className="border border-dashed border-[#d8d8d2] p-8 text-center text-xs text-[#777d81]">No promotions created yet.</p>
                 ) : promotions.map((item) => (
-                  <div key={item.id} className="flex flex-col justify-between gap-4 border border-[#e5e5e0] bg-white p-4 sm:flex-row sm:items-center">
+                  <div key={item.id} className="flex flex-col justify-between gap-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4 sm:flex-row sm:items-center">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-bold">{item.name}</p>
@@ -758,7 +758,7 @@ export function PromotionShippingManager() {
                 {coupons.length === 0 ? (
                   <p className="border border-dashed border-[#d8d8d2] p-8 text-center text-xs text-[#777d81]">No coupon codes created yet.</p>
                 ) : coupons.map((item) => (
-                  <div key={item.id} className="flex flex-col justify-between gap-4 border border-[#e5e5e0] bg-white p-4 sm:flex-row sm:items-center">
+                  <div key={item.id} className="flex flex-col justify-between gap-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4 sm:flex-row sm:items-center">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-mono text-sm font-bold tracking-wider">{item.code}</p>

@@ -6,6 +6,8 @@ type Category = {
   id: number;
   name: string;
   slug: string;
+  description?: string | null;
+  image_url?: string | null;
 };
 
 type ProductImage = {
@@ -14,6 +16,7 @@ type ProductImage = {
 };
 
 type ProductVariant = {
+  id?: number;
   sku: string;
   size: string;
   color: string;
@@ -38,6 +41,7 @@ type Product = {
   is_active: boolean;
   image_url: string;
   images: ProductImage[];
+  variants?: ProductVariant[];
 };
 
 type ImageDraft = {
@@ -46,7 +50,7 @@ type ImageDraft = {
 };
 
 const inputClass =
-  "w-full border border-[#deded8] bg-white px-3 py-2.5 text-sm text-[#17191b] outline-none transition focus:border-[#141414]";
+  "w-full border border-[#deded8] bg-[var(--surface-elevated)] px-3 py-2.5 text-sm text-[#17191b] outline-none transition focus:border-[#141414]";
 
 const labelClass = "block space-y-1.5 text-xs font-semibold text-[#45494d]";
 
@@ -54,7 +58,7 @@ const buttonPrimary =
   "bg-[#141414] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
 
 const buttonSecondary =
-  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold text-[#25282b] transition hover:border-[#141414] disabled:opacity-50";
+  "border border-[#d9d9d2] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-semibold text-[#25282b] transition hover:border-[#141414] disabled:opacity-50";
 
 const emptyVariant = (): ProductVariant => ({
   sku: "",
@@ -78,6 +82,54 @@ const initialForm = () => ({
   is_featured: false,
   is_active: true,
 });
+
+const DEMO_CATEGORIES: Category[] = [
+  { id: 1, name: "Shirts", slug: "shirts" },
+  { id: 2, name: "Trousers", slug: "trousers" },
+  { id: 3, name: "Shalwar Kameez", slug: "shalwar-kameez" },
+  { id: 4, name: "Shoes", slug: "shoes" },
+];
+
+const DEMO_PRODUCTS: Product[] = [
+  {
+    id: 501,
+    category_id: 1,
+    category_name: "Shirts",
+    slug: "everyday-oxford-demo",
+    title: "Everyday Oxford Shirt",
+    subtitle: "A sample catalogue item",
+    description: "Fictional product used to preview the admin catalogue.",
+    fabric_info: "Cotton",
+    care_info: "Cold wash",
+    price_pkr: 4500,
+    compare_at_pkr: 5200,
+    badge: "Demo",
+    is_featured: true,
+    is_active: true,
+    image_url: "/images/photos/shirts-1.jpg",
+    images: [{ url: "/images/photos/shirts-1.jpg", alt_text: "Demo Oxford shirt" }],
+    variants: [{ sku: "DEMO-SHIRT-M", size: "M", color: "Ivory", color_hex: "#f3efe8", stock_qty: 2 }],
+  },
+  {
+    id: 502,
+    category_id: 2,
+    category_name: "Trousers",
+    slug: "relaxed-trouser-demo",
+    title: "Relaxed Everyday Trouser",
+    subtitle: "A sample catalogue item",
+    description: "Fictional product used to preview the admin catalogue.",
+    fabric_info: "Cotton blend",
+    care_info: "Cold wash",
+    price_pkr: 5200,
+    compare_at_pkr: null,
+    badge: "Demo",
+    is_featured: false,
+    is_active: true,
+    image_url: "/images/photos/trousers-1.jpg",
+    images: [{ url: "/images/photos/trousers-1.jpg", alt_text: "Demo everyday trouser" }],
+    variants: [{ sku: "DEMO-TROUSER-L", size: "L", color: "Charcoal", color_hex: "#393735", stock_qty: 8 }],
+  },
+];
 
 function formatPKR(value: number) {
   return `PKR ${Number(value || 0).toLocaleString("en-PK")}`;
@@ -128,25 +180,41 @@ function SectionHeading({
   );
 }
 
-export function AdminProductManager() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }) {
+  const [products, setProducts] = useState<Product[]>(() => demoMode ? DEMO_PRODUCTS : []);
+  const [categories, setCategories] = useState<Category[]>(() => demoMode ? DEMO_CATEGORIES : []);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [categoryFormOpen, setCategoryFormOpen] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<number | null>(null);
+  const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
+  const [removingProductId, setRemovingProductId] = useState<number | null>(null);
+  const [deletingCategoryId, setDeletingCategoryId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [images, setImages] = useState<ImageDraft[]>([]);
   const [variants, setVariants] = useState<ProductVariant[]>([emptyVariant()]);
   const [form, setForm] = useState(initialForm);
+  const [categoryName, setCategoryName] = useState("");
+  const [categorySlug, setCategorySlug] = useState("");
+  const [categoryDescription, setCategoryDescription] = useState("");
+  const [categoryImageUrl, setCategoryImageUrl] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const categoryFileInputRef = useRef<HTMLInputElement>(null);
+  const previewImageUrls = useRef<string[]>([]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (demoMode) {
+      setLoading(false);
+      return;
+    }
+
+    if (!silent) setLoading(true);
     setError("");
 
     try {
@@ -175,11 +243,26 @@ export function AdminProductManager() {
         err instanceof Error ? err.message : "Unable to load product data."
       );
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, []);
+  }, [demoMode]);
 
-  useEffect(() => { const id = window.setTimeout(() => { void loadData(); }, 0); return () => window.clearTimeout(id); }, [loadData]);
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => { void loadData(); }, 0);
+    if (demoMode) return () => window.clearTimeout(initialLoad);
+
+    const refresh = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadData(true);
+    }, 15000);
+
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(refresh);
+    };
+  }, [demoMode, loadData]);
+  useEffect(() => () => {
+    previewImageUrls.current.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -219,7 +302,51 @@ export function AdminProductManager() {
     setForm(initialForm());
     setImages([]);
     setVariants([emptyVariant()]);
+    setEditingProductId(null);
     setFormOpen(false);
+  }
+
+  function resetCategoryForm() {
+    setCategoryName("");
+    setCategorySlug("");
+    setCategoryDescription("");
+    setCategoryImageUrl("");
+    setEditingCategoryId(null);
+    setCategoryFormOpen(false);
+  }
+
+  function openCategoryEditor(category: Category) {
+    setEditingCategoryId(category.id);
+    setCategoryName(category.name);
+    setCategorySlug(category.slug);
+    setCategoryDescription(category.description ?? "");
+    setCategoryImageUrl(category.image_url ?? "");
+    setCategoryFormOpen(true);
+    setError("");
+    setMessage("");
+  }
+
+  function openProductEditor(product: Product) {
+    setEditingProductId(product.id);
+    setForm({
+      category_id: product.category_id === null ? "" : String(product.category_id),
+      slug: product.slug,
+      title: product.title,
+      subtitle: product.subtitle ?? "",
+      description: product.description,
+      fabric_info: product.fabric_info ?? "",
+      care_info: product.care_info ?? "",
+      price_pkr: String(product.price_pkr),
+      compare_at_pkr: product.compare_at_pkr === null ? "" : String(product.compare_at_pkr),
+      badge: product.badge ?? "",
+      is_featured: product.is_featured,
+      is_active: product.is_active,
+    });
+    setImages(product.images?.length ? product.images : []);
+    setVariants(product.variants?.length ? product.variants : [emptyVariant()]);
+    setFormOpen(true);
+    setError("");
+    setMessage("");
   }
 
   function updateVariant(
@@ -234,7 +361,7 @@ export function AdminProductManager() {
     );
   }
 
-  async function uploadImages(files: FileList | null) {
+  async function uploadImages(files: FileList | null, purpose: "product" | "category" = "product") {
     if (!files || files.length === 0) return;
 
     setUploading(true);
@@ -245,10 +372,41 @@ export function AdminProductManager() {
     let uploadedCount = 0;
     const failedFiles: string[] = [];
 
+    if (demoMode) {
+      const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+      const validFiles = selectedFiles.filter((file) => {
+        const valid = allowedTypes.has(file.type) && file.size <= 8 * 1024 * 1024;
+        if (!valid) failedFiles.push(file.name);
+        return valid;
+      });
+      const previewImages = validFiles.map((file) => {
+        const url = URL.createObjectURL(file);
+        previewImageUrls.current.push(url);
+        return { url, alt_text: form.title.trim() || "W-Style demo product" };
+      });
+      if (purpose === "category") {
+        setCategoryImageUrl(previewImages[0]?.url ?? "");
+      } else {
+        setImages((current) => [...current, ...previewImages]);
+      }
+      uploadedCount = previewImages.length;
+      if (uploadedCount > 0) {
+        setMessage(purpose === "category"
+          ? "Category image selected for this local preview."
+          : `${uploadedCount} image(s) added to this local preview.`);
+      }
+      if (failedFiles.length > 0) setError(`Unsupported or oversized image(s): ${failedFiles.join(", ")}`);
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (categoryFileInputRef.current) categoryFileInputRef.current.value = "";
+      return;
+    }
+
     try {
       for (const file of selectedFiles) {
         const formData = new FormData();
         formData.append("file", file);
+        formData.append("purpose", purpose);
 
         try {
           const response = await fetch("/api/admin/products/uploads", {
@@ -262,13 +420,17 @@ export function AdminProductManager() {
             throw new Error(data.error || "Upload failed.");
           }
 
-          setImages((current) => [
-            ...current,
-            {
-              url: data.image.secure_url,
-              alt_text: form.title.trim() || "W-Style product",
-            },
-          ]);
+          if (purpose === "category") {
+            setCategoryImageUrl(data.image.secure_url);
+          } else {
+            setImages((current) => [
+              ...current,
+              {
+                url: data.image.secure_url,
+                alt_text: form.title.trim() || "W-Style product",
+              },
+            ]);
+          }
 
           uploadedCount++;
         } catch {
@@ -289,6 +451,9 @@ export function AdminProductManager() {
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
+      if (categoryFileInputRef.current) {
+        categoryFileInputRef.current.value = "";
+      }
     }
   }
 
@@ -308,6 +473,124 @@ export function AdminProductManager() {
 
   function removeImage(index: number) {
     setImages((current) => current.filter((_, i) => i !== index));
+  }
+
+  async function saveCategory(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    const payload = {
+      name: categoryName.trim(),
+      slug: categorySlug.trim(),
+      description: categoryDescription.trim() || null,
+      image_url: categoryImageUrl || null,
+    };
+
+    try {
+      if (demoMode) {
+        const category: Category = { id: editingCategoryId ?? Date.now(), ...payload };
+        setCategories((current) => editingCategoryId
+          ? current.map((item) => item.id === editingCategoryId ? category : item)
+          : [...current, category]);
+        setMessage(editingCategoryId
+          ? "Demo category updated locally. It is not visible in the live storefront."
+          : "Demo category added locally. It is not visible in the live storefront.");
+      } else {
+        const response = await fetch(
+          editingCategoryId ? `/api/admin/categories/${editingCategoryId}` : "/api/admin/categories",
+          {
+          method: editingCategoryId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok || !data.category) {
+          throw new Error(data.error || "Category could not be saved.");
+        }
+
+        setCategories((current) => editingCategoryId
+          ? current.map((item) => item.id === editingCategoryId ? data.category : item)
+          : [...current, data.category]);
+        setMessage(editingCategoryId
+          ? "Category updated successfully."
+          : "Category created. It is now available in the storefront and product editor.");
+      }
+
+      resetCategoryForm();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save category.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeProduct(product: Product) {
+    if (!window.confirm(
+      `Remove "${product.title}" from the storefront? Its product record and order history will be preserved, and you can reactivate it later.`
+    )) return;
+
+    setRemovingProductId(product.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        setProducts((current) => current.map((item) =>
+          item.id === product.id ? { ...item, is_active: false } : item
+        ));
+        setMessage("Demo product removed from the storefront preview.");
+      } else {
+        const response = await fetch(`/api/admin/products/${product.id}`, { method: "DELETE" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "Product could not be removed.");
+        }
+
+        setProducts((current) => current.map((item) =>
+          item.id === product.id ? { ...item, is_active: false } : item
+        ));
+        setMessage("Product removed from the storefront. Its order history was preserved.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to remove product.");
+    } finally {
+      setRemovingProductId(null);
+    }
+  }
+
+  async function deleteCategory(category: Category) {
+    if (!window.confirm(
+      `Delete the "${category.name}" category? This cannot be undone.`
+    )) return;
+
+    setDeletingCategoryId(category.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        if (products.some((product) => product.category_id === category.id)) {
+          throw new Error("Move the sample products to another category before deleting this category.");
+        }
+        setCategories((current) => current.filter((item) => item.id !== category.id));
+        setMessage("Demo category deleted from this local preview.");
+      } else {
+        const response = await fetch(`/api/admin/categories/${category.id}`, { method: "DELETE" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "Category could not be deleted.");
+        }
+        setCategories((current) => current.filter((item) => item.id !== category.id));
+        setMessage("Category deleted successfully.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete category.");
+    } finally {
+      setDeletingCategoryId(null);
+    }
   }
 
   async function createProduct(event: React.FormEvent<HTMLFormElement>) {
@@ -350,11 +633,32 @@ export function AdminProductManager() {
         })),
       };
 
-      const response = await fetch("/api/admin/products", {
-        method: "POST",
+      if (demoMode) {
+        const category = categories.find((item) => item.id === payload.category_id);
+        const previewProduct: Product = {
+          ...payload,
+          id: editingProductId ?? Date.now(),
+          category_name: category?.name ?? null,
+          image_url: images[0].url,
+        };
+        setProducts((current) => editingProductId
+          ? current.map((product) => product.id === editingProductId ? previewProduct : product)
+          : [previewProduct, ...current]);
+        setMessage(editingProductId
+          ? "Sample product changes applied locally. They are not published to the storefront."
+          : "Demo product added for this page session only. It is not published to the storefront.");
+        resetForm();
+        return;
+      }
+
+      const response = await fetch(
+        editingProductId ? `/api/admin/products/${editingProductId}` : "/api/admin/products",
+        {
+        method: editingProductId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      });
+        }
+      );
 
       const data = await response.json().catch(() => ({}));
 
@@ -362,9 +666,9 @@ export function AdminProductManager() {
         throw new Error(data.error || "Product could not be created.");
       }
 
-      setMessage("Product created successfully.");
+      setMessage(editingProductId ? "Product changes saved successfully." : "Product created successfully.");
       resetForm();
-      await loadData();
+      await loadData(true);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to create product."
@@ -387,21 +691,41 @@ export function AdminProductManager() {
             </h2>
             <p className="max-w-xl text-sm leading-6 text-[#c1c5c7]">
               Manage your menswear catalogue, product photography, pricing and
-              inventory variants from one place.
+              inventory variants, and create new collections{demoMode ? " (local demo only)." : "."}
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setError("");
-              setMessage("");
-              setFormOpen((current) => !current);
-            }}
-            className="shrink-0 bg-white px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#141414] transition hover:bg-[#e9e9e5]"
-          >
-            {formOpen ? "Close Product Form" : "+ Add New Product"}
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setMessage("");
+                if (categoryFormOpen) {
+                  resetCategoryForm();
+                } else {
+                  resetCategoryForm();
+                  setCategoryFormOpen(true);
+                }
+              }}
+              className="min-h-11 shrink-0 border border-white/40 px-4 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
+            >
+              {categoryFormOpen ? "Close Category Form" : "+ Add Category"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setMessage("");
+                const nextOpen = !formOpen;
+                resetForm();
+                setFormOpen(nextOpen);
+              }}
+              className="min-h-11 shrink-0 bg-[var(--surface-elevated)] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#141414] transition hover:bg-[#e9e9e5]"
+            >
+              {formOpen ? "Close Product Form" : "+ Add New Product"}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -414,7 +738,7 @@ export function AdminProductManager() {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="border border-[#e6e6e0] bg-white p-4 sm:p-5"
+            className="border border-[#e6e6e0] bg-[var(--surface-elevated)] p-4 sm:p-5"
           >
             <p className="text-[10px] font-bold uppercase tracking-wider text-[#777d81]">
               {stat.label}
@@ -425,6 +749,153 @@ export function AdminProductManager() {
           </div>
         ))}
       </div>
+
+      {categoryFormOpen && (
+        <form
+          onSubmit={saveCategory}
+          className="space-y-5 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7"
+        >
+          <SectionHeading
+            eyebrow="Collection Management"
+            title={editingCategoryId ? "Edit Category" : "Create a Category"}
+            description={demoMode
+              ? "Preview category details and cover images locally. Demo changes are not published."
+              : "Add or update the collection name, URL, description, and storefront cover image."}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Category Name *">
+              <input
+                required
+                minLength={2}
+                maxLength={100}
+                className={inputClass}
+                placeholder="e.g. Linen Sets"
+                value={categoryName}
+                onChange={(event) => {
+                  const name = event.target.value;
+                  setCategoryName(name);
+                  setCategorySlug((current) =>
+                    current === "" || current === slugify(categoryName)
+                      ? slugify(name)
+                      : current
+                  );
+                }}
+              />
+            </Field>
+            <Field label="Category URL *">
+              <input
+                required
+                minLength={2}
+                maxLength={80}
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                className={inputClass}
+                placeholder="linen-sets"
+                value={categorySlug}
+                onChange={(event) => setCategorySlug(slugify(event.target.value))}
+              />
+            </Field>
+            <Field label="Description">
+              <input
+                maxLength={500}
+                className={inputClass}
+                placeholder="A short collection description"
+                value={categoryDescription}
+                onChange={(event) => setCategoryDescription(event.target.value)}
+              />
+            </Field>
+            <Field label="Category Cover Image">
+              <input
+                ref={categoryFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                className="block min-h-11 w-full text-xs text-[#555b5f] file:mr-3 file:min-h-11 file:border-0 file:bg-[#141414] file:px-4 file:text-xs file:font-bold file:text-white"
+                onChange={(event) => void uploadImages(event.target.files, "category")}
+                disabled={uploading}
+              />
+            </Field>
+          </div>
+          {categoryImageUrl && (
+            <div className="flex items-center gap-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={categoryImageUrl} alt="Category cover preview" className="h-24 w-20 object-cover" />
+              <button
+                type="button"
+                onClick={() => setCategoryImageUrl("")}
+                className="min-h-11 px-3 text-xs font-semibold text-[#a52d2d] underline underline-offset-4"
+              >
+                Remove cover image
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={resetCategoryForm}
+              className={buttonSecondary}
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={saving || uploading} className={buttonPrimary}>
+              {saving ? "Saving Category..." : editingCategoryId ? "Save Category Changes" : "Create Category"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {categories.length > 0 && (
+        <section className="space-y-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7" aria-label="Manage categories">
+          <SectionHeading
+            eyebrow="Collection Management"
+            title="Manage Categories"
+            description={demoMode
+              ? "Edit category details and cover images in this local preview."
+              : "Edit category names, URLs, descriptions, and the images shown on storefront collection tiles."}
+          />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {categories.map((category) => {
+              const productCount = products.filter((product) => product.category_id === category.id).length;
+              return (
+                <article key={category.id} className="flex min-w-0 gap-3 border border-[#e7e7e1] p-3">
+                  <div className="h-24 w-20 shrink-0 overflow-hidden bg-[#f1f1ed]">
+                    {category.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={category.image_url} alt={`${category.name} category cover`} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center px-2 text-center text-[10px] text-[#777d81]">
+                        No cover image
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                    <div className="min-w-0">
+                      <h4 className="truncate text-sm font-bold text-[#17191b]">{category.name}</h4>
+                      <p className="truncate text-xs text-[#777d81]">/{category.slug}</p>
+                      <p className="mt-1 text-[10px] text-[#777d81]">{productCount} product(s)</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openCategoryEditor(category)}
+                        className={buttonSecondary}
+                      >
+                        Edit category
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteCategory(category)}
+                        disabled={deletingCategoryId === category.id}
+                        className="min-h-11 border border-[#e5caca] px-3 py-2 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                      >
+                        {deletingCategoryId === category.id ? "Deleting..." : "Delete"}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {message && (
         <div className="border border-[#b9ddc4] bg-[#f0faf3] px-4 py-3 text-sm text-[#216638]">
@@ -441,13 +912,15 @@ export function AdminProductManager() {
       {formOpen && (
         <form
           onSubmit={createProduct}
-          className="space-y-7 border border-[#e5e5e0] bg-white p-5 sm:p-7"
+          className="space-y-7 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7"
         >
           <div className="flex flex-col justify-between gap-3 border-b border-[#e8e8e3] pb-5 sm:flex-row sm:items-start">
             <SectionHeading
-              eyebrow="New Catalogue Entry"
-              title="Create Product"
-              description="Add product information, photographs and purchasable variants."
+              eyebrow={editingProductId ? "Catalogue Editor" : "New Catalogue Entry"}
+              title={editingProductId ? "Edit Product" : "Create Product"}
+              description={editingProductId
+                ? "Update product details, product photography, pricing and purchasable variants."
+                : "Add product information, photographs and purchasable variants."}
             />
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#777d81]">
               Required fields marked by *
@@ -625,7 +1098,9 @@ export function AdminProductManager() {
               <SectionHeading
                 eyebrow="03 / Product Photography"
                 title="Product Images"
-                description="Upload as many product images as needed. No fixed per-product image count."
+                description={demoMode
+                  ? "Choose local images to preview the gallery. They are not uploaded or saved."
+                  : "Upload as many product images as needed. No fixed per-product image count."}
               />
               <span className="text-xs text-[#777d81]">
                 JPG Â· PNG Â· WEBP Â· AVIF Â· Max 8 MB each
@@ -633,15 +1108,14 @@ export function AdminProductManager() {
             </div>
 
             <div className="mt-4 border border-dashed border-[#cfcfc8] bg-[#fafaf8] p-6 text-center">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center border border-[#e0e0d9] bg-white text-xl">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center border border-[#e0e0d9] bg-[var(--surface-elevated)] text-xl">
                 +
               </div>
               <p className="mt-3 text-sm font-semibold text-[#17191b]">
                 Add product photography
               </p>
               <p className="mt-1 text-xs text-[#777d81]">
-                Select multiple images. Each image uploads separately to
-                Cloudinary.
+                {demoMode ? "Images stay in this browser preview only." : "Select multiple images. Each image uploads separately to Cloudinary."}
               </p>
               <input
                 ref={fileInputRef}
@@ -674,7 +1148,7 @@ export function AdminProductManager() {
                   {images.map((image, index) => (
                     <div
                       key={`${image.url}-${index}`}
-                      className="group overflow-hidden border border-[#e5e5e0] bg-white"
+                      className="group overflow-hidden border border-[#e5e5e0] bg-[var(--surface-elevated)]"
                     >
                       <div className="relative aspect-[4/5] bg-[#f3f3f0]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -796,7 +1270,7 @@ export function AdminProductManager() {
                         onChange={(event) =>
                           updateVariant(index, "color_hex", event.target.value)
                         }
-                        className="h-10 w-11 cursor-pointer border border-[#deded8] bg-white p-1"
+                        className="h-10 w-11 cursor-pointer border border-[#deded8] bg-[var(--surface-elevated)] p-1"
                       />
                       <input
                         required
@@ -837,7 +1311,7 @@ export function AdminProductManager() {
                           current.filter((_, i) => i !== index)
                         )
                       }
-                      className="w-full border border-[#e5caca] bg-white px-3 py-2.5 text-xs font-semibold text-[#a52d2d] transition hover:bg-[#fff1f1] disabled:opacity-40"
+                      className="w-full border border-[#e5caca] bg-[var(--surface-elevated)] px-3 py-2.5 text-xs font-semibold text-[#a52d2d] transition hover:bg-[#fff1f1] disabled:opacity-40"
                     >
                       Remove Variant
                     </button>
@@ -913,22 +1387,30 @@ export function AdminProductManager() {
               disabled={saving || uploading}
               className={buttonPrimary}
             >
-              {saving ? "Saving Product..." : "Create Product"}
+              {saving ? "Saving Product..." : editingProductId ? "Save Product Changes" : "Create Product"}
             </button>
           </div>
         </form>
       )}
 
-      <div className="space-y-4 border border-[#e5e5e0] bg-white p-5 sm:p-7">
+      <div className="space-y-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <SectionHeading
             eyebrow="Catalogue Overview"
             title="All Products"
-            description="Search and filter the products currently stored in your catalogue."
+            description={demoMode
+              ? "Search and filter sample catalogue items. Preview edits remain local."
+              : "Search and filter the products currently stored in your catalogue."}
           />
           <button
             type="button"
-            onClick={() => void loadData()}
+            onClick={() => {
+              if (demoMode) {
+                setMessage("Sample catalogue refreshed for this preview.");
+                return;
+              }
+              void loadData();
+            }}
             disabled={loading}
             className={buttonSecondary}
           >
@@ -1039,6 +1521,23 @@ export function AdminProductManager() {
                       {formatPKR(product.compare_at_pkr)}
                     </p>
                   )}
+                  <div className="mt-2 flex flex-wrap gap-2 sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => openProductEditor(product)}
+                      className="min-h-11 border border-[var(--line)] px-3 text-xs font-semibold hover:border-[var(--ink)]"
+                    >
+                      {demoMode ? "Edit preview" : "Edit product"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void removeProduct(product)}
+                      disabled={removingProductId === product.id}
+                      className="min-h-11 border border-[#e5caca] px-3 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                    >
+                      {removingProductId === product.id ? "Removing..." : "Remove from store"}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

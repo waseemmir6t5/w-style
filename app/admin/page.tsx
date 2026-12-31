@@ -1,15 +1,12 @@
 
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import {
-  AdminInventoryTable,
-  type AdminOrderRow,
-  type AdminVariantRow,
+import { AdminPortalWorkspace } from "@/components/dashboard/AdminPortalWorkspace";
+import type {
+  AdminOrderRow,
+  AdminVariantRow,
 } from "@/components/dashboard/AdminInventoryTable";
-import { PromotionShippingManager } from "@/components/dashboard/PromotionShippingManager";
-import { AdminProductManager } from "@/components/dashboard/AdminProductManager";
 
 export default async function AdminPage() {
   const user = await getSessionUser();
@@ -39,34 +36,12 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <div className="container-store py-10 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#e5e5e0] pb-5">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-[#5b6168]">
-            Operations
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight mt-1">
-            Admin Control Panel
-          </h1>
-          <p className="text-xs text-[#5b6168] mt-0.5">
-            Signed in as {user.email}
-          </p>
-        </div>
-
-        <Link href="/dashboard" className="btn-secondary">
-          Customer View
-        </Link>
-      </div>
-
-      <PromotionShippingManager />
-
-      <AdminProductManager />
-
-      <AdminInventoryTable
-        initialOrders={ordersRes.rows}
-        initialVariants={variantsRes.rows}
-      />
-    </div>
+    <AdminPortalWorkspace
+      adminUserId={user.id}
+      adminEmail={user.email}
+      orders={ordersRes.rows}
+      variants={variantsRes.rows}
+    />
   );
 }
 

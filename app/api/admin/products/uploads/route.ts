@@ -60,10 +60,18 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const file = formData.get("file");
+    const purpose = formData.get("purpose");
 
     if (!(file instanceof File)) {
       return NextResponse.json(
         { ok: false, error: "Please select an image" },
+        { status: 400 }
+      );
+    }
+
+    if (purpose !== null && purpose !== "product" && purpose !== "category") {
+      return NextResponse.json(
+        { ok: false, error: "Unsupported image purpose" },
         { status: 400 }
       );
     }
@@ -112,7 +120,7 @@ export async function POST(req: NextRequest) {
     }>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         {
-          folder: "w-style/products",
+          folder: purpose === "category" ? "w-style/categories" : "w-style/products",
           resource_type: "image",
         },
         (error, result) => {

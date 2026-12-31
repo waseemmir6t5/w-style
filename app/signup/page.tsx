@@ -139,15 +139,15 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[#F4F0E8] px-4 py-12 sm:px-6 sm:py-16">
-      <div className="w-full max-w-xl border border-[#DDD7CC] bg-[#FFFDF8] p-6 shadow-[0_24px_70px_rgba(23,23,23,0.08)] sm:p-10">
-        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#A52B32]">
+    <main className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[var(--bg)] px-4 py-12 sm:px-6 sm:py-16">
+      <div className="w-full max-w-xl border border-[var(--line)] bg-[var(--surface-elevated)] p-6 shadow-[0_24px_70px_rgba(23,23,23,0.08)] sm:p-10">
+        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--accent)]">
           W-Style Account
         </p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-[#171717] sm:text-4xl">
+        <h1 className="mt-3 text-3xl font-black tracking-tight text-[var(--ink)] sm:text-4xl">
           {step === "form" ? "Create your account" : "Verify your email"}
         </h1>
-        <p className="mt-3 text-sm leading-6 text-[#6A655E]">
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
           {step === "form"
             ? "Enter your details to receive a 6-digit email verification code."
             : `Enter the 6-digit code sent to ${email}.`}
@@ -176,7 +176,7 @@ export default function SignupPage() {
             <div>
               <label
                 htmlFor="signup-name"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ink)]"
               >
                 Full Name
               </label>
@@ -188,14 +188,14 @@ export default function SignupPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-[#A49C90] hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="h-13 w-full border border-[var(--line-strong)] bg-transparent px-4 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--subtle)] hover:border-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
               />
             </div>
 
             <div>
               <label
                 htmlFor="signup-email"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ink)]"
               >
                 Email Address
               </label>
@@ -207,14 +207,14 @@ export default function SignupPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-[#A49C90] hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="h-13 w-full border border-[var(--line-strong)] bg-transparent px-4 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--subtle)] hover:border-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
               />
             </div>
 
             <div>
               <label
                 htmlFor="signup-phone"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ink)]"
               >
                 Phone (Optional)
               </label>
@@ -225,14 +225,14 @@ export default function SignupPage() {
                 autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-[#A49C90] hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="h-13 w-full border border-[var(--line-strong)] bg-transparent px-4 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--subtle)] hover:border-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
               />
             </div>
 
             <div>
               <label
                 htmlFor="signup-password"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ink)]"
               >
                 Password
               </label>
@@ -246,14 +246,14 @@ export default function SignupPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 pr-12 text-sm text-[#171717] outline-none transition-colors hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                  className="h-13 w-full border border-[var(--line-strong)] bg-transparent px-4 pr-12 text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   title={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#6A655E] transition-colors hover:text-[#A52B32] focus-visible:outline-2 focus-visible:outline-[#A52B32]"
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[var(--muted)] transition-colors hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -263,7 +263,7 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={loading || resending}
-              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-14 w-full items-center justify-center bg-[var(--ink)] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Sending code..." : "Continue & Send OTP"}
             </button>
@@ -273,7 +273,7 @@ export default function SignupPage() {
             <div>
               <label
                 htmlFor="signup-otp"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ink)]"
               >
                 6-Digit Verification Code
               </label>
@@ -289,14 +289,14 @@ export default function SignupPage() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="123456"
-                className="mt-2 h-14 w-full border border-[#CFC8BC] bg-transparent px-4 text-center text-xl font-bold tracking-[0.4em] text-[#171717] outline-none transition-colors focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                className="mt-2 h-14 w-full border border-[var(--line-strong)] bg-transparent px-4 text-center text-xl font-bold tracking-[0.4em] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/10"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || resending}
-              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-14 w-full items-center justify-center bg-[var(--ink)] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Verifying..." : "Verify & Create Account"}
             </button>
@@ -306,7 +306,7 @@ export default function SignupPage() {
                 type="button"
                 disabled={loading || resending || cooldownSec > 0}
                 onClick={() => requestOtp(true)}
-                className="font-bold text-[#A52B32] underline underline-offset-4 disabled:cursor-not-allowed disabled:text-[#A49C90]"
+                className="font-bold text-[var(--accent)] underline underline-offset-4 disabled:cursor-not-allowed disabled:text-[var(--subtle)]"
               >
                 {resending
                   ? "Resending..."
@@ -324,7 +324,7 @@ export default function SignupPage() {
                   setError(null);
                   setInfo(null);
                 }}
-                className="font-semibold text-[#6A655E] transition-colors hover:text-[#A52B32] disabled:opacity-50"
+                className="font-semibold text-[var(--muted)] transition-colors hover:text-[var(--accent)] disabled:opacity-50"
               >
                 Change email
               </button>
@@ -332,12 +332,18 @@ export default function SignupPage() {
           </form>
         )}
 
-        <p className="mt-8 border-t border-[#DDD7CC] pt-6 text-center text-sm text-[#6A655E]">
+        <p className="mt-8 border-t border-[var(--line)] pt-6 text-center text-sm text-[var(--muted)]">
           Already have an account?{" "}
-          <Link href="/login" className="font-bold text-[#A52B32] underline underline-offset-4 transition-colors hover:text-[#171717]">
+          <Link href="/login" className="font-bold text-[var(--accent)] underline underline-offset-4 transition-colors hover:text-[var(--ink)]">
             Log in
           </Link>
         </p>
+        <Link
+          href="/admin-preview"
+          className="mt-4 flex min-h-11 items-center justify-center border border-[var(--line)] text-xs font-semibold text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        >
+          Open Admin Dashboard Preview (Demo)
+        </Link>
       </div>
     </main>
   );

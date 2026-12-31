@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
 import type { Product } from "@/types/store";
 
@@ -12,6 +12,11 @@ type SortOption = "featured" | "newest" | "price_asc" | "price_desc";
 type CatalogResponse = {
   ok: boolean;
   products: Product[];
+};
+
+type CategoriesResponse = {
+  ok: boolean;
+  categories: Array<{ slug: string; name: string }>;
 };
 
 function formatPrice(value: number) {
@@ -31,13 +36,14 @@ export function CatalogShell({ initialCategory = "all" }: { initialCategory?: st
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const hasLoadedProducts = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadCategories() {
       try {
-        const response = await fetch("/api/products", {
+        const response = await fetch("/api/categories", {
           signal: controller.signal,
           cache: "no-store",
         });
@@ -46,21 +52,13 @@ export function CatalogShell({ initialCategory = "all" }: { initialCategory?: st
           throw new Error("Categories could not be loaded.");
         }
 
-        const data: CatalogResponse = await response.json();
+        const data: CategoriesResponse = await response.json();
 
-        if (!data.ok || !Array.isArray(data.products)) {
+        if (!data.ok || !Array.isArray(data.categories)) {
           throw new Error("Invalid categories response.");
         }
 
-        const unique = new Map<string, string>();
-
-        data.products.forEach((product) => {
-          if (product.category_slug && product.category_name) {
-            unique.set(product.category_slug, product.category_name);
-          }
-        });
-
-        setCategories(Array.from(unique.entries()));
+        setCategories(data.categories.map((category) => [category.slug, category.name]));
       } catch (err) {
         if (err instanceof Error && err.name !== "AbortError") {
           console.error("Category loading failed:", err.message);
@@ -69,16 +67,25 @@ export function CatalogShell({ initialCategory = "all" }: { initialCategory?: st
     }
 
     loadCategories();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadCategories();
+    }, 15000);
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
+    let requestInFlight = false;
 
     async function loadProducts() {
+      if (requestInFlight) return;
+      requestInFlight = true;
       try {
-        setLoading(true);
+        if (!hasLoadedProducts.current) setLoading(true);
         setError("");
 
         const params = new URLSearchParams();
@@ -112,22 +119,28 @@ export function CatalogShell({ initialCategory = "all" }: { initialCategory?: st
         }
 
         setProducts(data.products);
+        hasLoadedProducts.current = true;
       } catch (err) {
         if (err instanceof Error && err.name !== "AbortError") {
           setError(err.message);
-          setProducts([]);
+          if (!hasLoadedProducts.current) setProducts([]);
         }
       } finally {
+        requestInFlight = false;
         if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
     }
 
-    const timer = setTimeout(loadProducts, 300);
+    const timer = setTimeout(loadProducts, 180);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadProducts();
+    }, 15000);
 
     return () => {
       clearTimeout(timer);
+      window.clearInterval(interval);
       controller.abort();
     };
   }, [search, category, sort, retryKey]);

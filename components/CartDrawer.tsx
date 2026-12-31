@@ -188,6 +188,9 @@ export function CartDrawer() {
                       src={item.image_url}
                       alt={item.title}
                       loading="lazy"
+                      decoding="async"
+                      width={96}
+                      height={124}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </Link>

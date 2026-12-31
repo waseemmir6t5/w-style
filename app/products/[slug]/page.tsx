@@ -40,6 +40,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <ProductDetailClient
+      key={[
+        product.id,
+        product.slug,
+        product.title,
+        product.price_pkr,
+        product.image_url,
+        images.rows.map((image) => `${image.id}:${image.url}`).join(","),
+        variants.rows.map((variant) => `${variant.id}:${variant.stock_qty}`).join(","),
+      ].join("|")}
       product={product}
       images={images.rows}
       variants={variants.rows}
