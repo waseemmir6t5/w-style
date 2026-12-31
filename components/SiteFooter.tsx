@@ -73,13 +73,13 @@ export function SiteFooter() {
     "w-fit text-[13px] leading-relaxed text-[var(--muted)] transition-colors duration-200 hover:text-[var(--ink)] focus-visible:outline-none focus-visible:text-[var(--ink)] focus-visible:underline focus-visible:underline-offset-4";
 
   return (
-    <footer className="mt-20 border-t border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]">
+    <footer className="mt-16 border-t border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] sm:mt-20">
       <div className="container-store">
         {/* MAIN FOOTER */}
-        <div className="grid grid-cols-1 gap-12 py-14 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1.35fr] lg:gap-10 lg:py-20">
+        <div className="grid min-w-0 grid-cols-1 gap-9 py-10 sm:grid-cols-2 sm:gap-12 sm:py-12 sm:gap-12 lg:grid-cols-[1.35fr_0.8fr_0.8fr_1.35fr] lg:gap-10 lg:py-20">
 
           {/* BRAND */}
-          <div className="max-w-sm">
+          <div className="min-w-0 max-w-sm">
             <Link
               href="/"
               aria-label="W-Style homepage"
@@ -153,7 +153,7 @@ export function SiteFooter() {
           </div>
 
           {/* NEWSLETTER */}
-          <div className="max-w-md">
+          <div className="min-w-0 max-w-md">
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.18em]">
               Stay in the know
             </h2>
@@ -168,7 +168,7 @@ export function SiteFooter() {
                 Email address
               </label>
 
-              <div className="flex min-h-[50px] border-b border-[var(--line-strong)] transition-colors duration-300 focus-within:border-[var(--accent)]">
+              <div className="flex min-h-[50px] min-w-0 border-b border-[var(--line-strong)] transition-colors duration-300 focus-within:border-[var(--accent)]">
                 <input
                   id="footer-email"
                   type="email"
@@ -224,7 +224,7 @@ export function SiteFooter() {
         </div>
 
         {/* FOOTER BOTTOM */}
-        <div className="flex flex-col gap-4 border-t border-[var(--line)] py-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[var(--line)] py-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
           <p className="text-[11px] text-[var(--muted)]">
             © 2026 W-Style. All rights reserved.
           </p>

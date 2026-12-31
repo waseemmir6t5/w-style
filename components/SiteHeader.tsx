@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } , useSyncExternalStorefrom "react";
 import { useCart } from "./CartProvider";
 import { BagIcon, SearchIcon, UserIcon } from "./Icons";
 import { CartDrawer } from "./CartDrawer";
@@ -41,9 +41,14 @@ export function SiteHeader() {
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [headerMounted, setHeaderMounted] = useState(false);
 
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileNavigationRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setHeaderMounted(true);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -77,10 +82,14 @@ export function SiteHeader() {
       controller.abort();
     };
   }, []);
+  const [prevPathname, setPrevPathname] = useState(pathname);
 
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    if (mobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  }
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -163,7 +172,7 @@ export function SiteHeader() {
           {/* DESKTOP NAVIGATION */}
           <nav
             aria-label="Main navigation"
-            className="hidden"
+            className="hidden h-full items-center gap-5 lg:flex"
           >
             {navigation.map((item) => {
               const active = isActive(item.href);
@@ -224,12 +233,12 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={openCart}
-              aria-label={`Open shopping bag, ${hydrated ? itemCount : 0} items`}
+              aria-label={`Open shopping bag, ${headerMounted && hydrated ? itemCount : 0} items`}
               className="icon-button relative text-[var(--ink)] transition-opacity hover:opacity-60"
             >
               <BagIcon className="h-5 w-5" />
 
-              {hydrated && itemCount > 0 && (
+              {headerMounted && hydrated && itemCount > 0 && (
                 <span
                   aria-hidden="true"
                   className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[10px] font-semibold text-[var(--button-text)] ring-2 ring-[var(--bg)]"
@@ -326,9 +335,9 @@ export function SiteHeader() {
 
                   <span
                     aria-hidden="true"
-                    className="text-[var(--subtle)] transition-transform duration-200"
+                    className="flex items-center text-[var(--muted)] transition-transform duration-200 group-hover:translate-x-1"
                   >
-                    â†’
+                    <span className="h-2 w-2 rotate-45 border-r border-t border-current" />
                   </span>
                 </Link>
               );
@@ -344,4 +353,7 @@ export function SiteHeader() {
     </>
   );
 }
+
+
+
 

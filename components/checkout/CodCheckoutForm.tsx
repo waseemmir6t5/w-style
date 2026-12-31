@@ -163,7 +163,7 @@ const PAKISTAN_CITIES = [
 ].sort((a, b) => a.localeCompare(b));
 
 const inputClass =
-  "w-full min-w-0 border border-[#e5e5e0] bg-white px-3 py-3 text-sm text-[#123c32] outline-none transition focus:border-[#123c32] focus:ring-2 focus:ring-[#123c32]/10 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full min-w-0 border border-[#e5e5e0] bg-white px-3 py-3 text-sm text-[#141414] outline-none transition focus:border-[#141414] focus:ring-2 focus:ring-[#141414]/10 disabled:cursor-not-allowed disabled:opacity-60";
 
 const labelClass = "block space-y-2 text-xs font-semibold text-[#292d32]";
 
@@ -236,7 +236,7 @@ export function CodCheckoutForm() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-lg space-y-4 border border-[#e5e5e0] bg-[#f7f7f5] p-8 py-16 text-center">
-        <h2 className="text-xl font-bold text-[#123c32]">
+        <h2 className="text-xl font-bold text-[#141414]">
           Your bag is empty
         </h2>
 
@@ -381,18 +381,18 @@ export function CodCheckoutForm() {
       : 100;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+    <div className="grid grid-cols-1 items-start gap-5 sm:gap-7 lg:grid-cols-12 lg:gap-8">
       {/* DELIVERY FORM */}
       <form
         onSubmit={handleSubmit}
-        className="space-y-6 border border-[#e5e5e0] bg-white p-5 sm:p-7 lg:col-span-7"
+        className="space-y-7 border border-[#E9E5DC] bg-white p-5 shadow-sm sm:p-7 lg:col-span-7"
       >
-        <div className="space-y-2 border-b border-[#e5e5e0] pb-5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#777]">
+        <div className="space-y-2 border-b border-[#E9E5DC] pb-6">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#6A655E]">
             Secure Checkout
           </p>
 
-          <h2 className="text-xl font-bold tracking-tight text-[#123c32] sm:text-2xl">
+          <h2 className="text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
             Delivery Details
           </h2>
 
@@ -412,7 +412,7 @@ export function CodCheckoutForm() {
         )}
 
         <div className="space-y-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#123c32]">
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#171717]">
             Contact Information
           </h3>
 
@@ -477,8 +477,8 @@ export function CodCheckoutForm() {
           </div>
         </div>
 
-        <div className="space-y-4 border-t border-[#e5e5e0] pt-5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#123c32]">
+        <div className="space-y-4 border-t border-[#E9E5DC] pt-6">
+          <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#171717]">
             Shipping Address
           </h3>
 
@@ -506,7 +506,7 @@ export function CodCheckoutForm() {
             </datalist>
 
             <span className="text-[10px] font-normal text-[#777]">
-              Can't find your city? Enter its name manually.
+              Can&apos;t find your city? Enter its name manually.
             </span>
           </label>
 
@@ -550,9 +550,9 @@ export function CodCheckoutForm() {
           </label>
         </div>
 
-        <div className="border-t border-[#e5e5e0] pt-5">
-          <div className="mb-4 flex items-center gap-3 bg-[#f7f7f5] p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#e5e5e0] bg-white">
+        <div className="border-t border-[#E9E5DC] pt-6">
+          <div className="mb-5 flex items-center gap-4 border border-[#E9E5DC] bg-[#F4F0E8] p-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#D9D4CA] bg-white">
               <svg
                 width="21"
                 height="21"
@@ -570,7 +570,7 @@ export function CodCheckoutForm() {
             </div>
 
             <div>
-              <p className="text-xs font-bold text-[#123c32]">
+              <p className="text-xs font-bold text-[#141414]">
                 Cash on Delivery
               </p>
               <p className="mt-1 text-[11px] text-[#5b6168]">
@@ -582,7 +582,7 @@ export function CodCheckoutForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="btn-primary flex w-full items-center justify-center gap-2 py-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary flex min-h-14 w-full items-center justify-center gap-2 py-4 text-sm font-bold tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -590,7 +590,7 @@ export function CodCheckoutForm() {
                 Verifying Stock & Placing Order...
               </>
             ) : (
-              `Place COD Order â€” PKR ${totalPkr.toLocaleString()}`
+              `Place COD Order Ã¢â‚¬â€ PKR ${totalPkr.toLocaleString()}`
             )}
           </button>
 
@@ -601,9 +601,9 @@ export function CodCheckoutForm() {
       </form>
 
       {/* ORDER SUMMARY */}
-      <aside className="h-fit space-y-5 border border-[#e5e5e0] bg-[#f7f7f5] p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
-        <div className="flex items-center justify-between border-b border-[#e5e5e0] pb-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[#123c32]">
+      <aside className="h-fit space-y-6 border border-[#E9E5DC] bg-[#F4F0E8] p-5 shadow-sm sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+        <div className="flex items-center justify-between border-b border-[#D9D4CA] pb-5">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#141414]">
             Order Summary
           </h2>
 
@@ -626,7 +626,7 @@ export function CodCheckoutForm() {
             </div>
 
             <div
-              className="h-1.5 w-full overflow-hidden bg-[#e5e5e0]"
+              className="h-2 w-full overflow-hidden bg-[#E9E5DC]"
               role="progressbar"
               aria-label="Free delivery progress"
               aria-valuemin={0}
@@ -634,7 +634,7 @@ export function CodCheckoutForm() {
               aria-valuenow={Math.round(progressPercentage)}
             >
               <div
-                className="h-full bg-[#123c32] transition-all duration-500"
+                className="h-full bg-[#A52B32] transition-all duration-500"
                 style={{ width: `${progressPercentage}%` }}
               />
             </div>
@@ -645,30 +645,30 @@ export function CodCheckoutForm() {
           </div>
         ) : shippingPkr === 0 ? (
           <div className="border border-[#e5e5e0] bg-white p-4">
-            <p className="text-sm font-semibold text-[#123c32]">
-              You've unlocked FREE delivery.
+            <p className="text-sm font-semibold text-[#141414]">
+              You&apos;ve unlocked FREE delivery.
             </p>
           </div>
         ) : null}
 
         {/* PRODUCTS */}
-        <div className="space-y-4 border-b border-[#e5e5e0] pb-5">
+        <div className="space-y-4 border-b border-[#E9E5DC] pb-6">
           {items.map((item) => (
             <div
               key={item.variant_id}
-              className="flex justify-between gap-3 text-sm"
+              className="flex justify-between gap-4 border-b border-[#E9E5DC] pb-3 text-sm last:border-0"
             >
               <div className="min-w-0">
-                <p className="break-words font-semibold text-[#123c32]">
+                <p className="break-words font-semibold text-[#141414]">
                   {item.title}
                 </p>
 
                 <p className="mt-1 text-xs text-[#777]">
-                  {item.color} Â· {item.size} Â· Qty: {item.quantity}
+                  {item.color} Ã‚Â· {item.size} Ã‚Â· Qty: {item.quantity}
                 </p>
               </div>
 
-              <span className="shrink-0 whitespace-nowrap font-semibold text-[#123c32]">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-[#141414]">
                 PKR {(item.price_pkr * item.quantity).toLocaleString()}
               </span>
             </div>
@@ -692,7 +692,7 @@ export function CodCheckoutForm() {
             </span>
           </div>
 
-          <div className="flex justify-between border-t border-[#e5e5e0] pt-4 text-base font-bold text-[#123c32]">
+          <div className="flex justify-between border-t border-[#D9D4CA] pt-5 text-lg font-bold tracking-tight text-[#171717]">
             <span>Total Payable</span>
             <span>PKR {totalPkr.toLocaleString()}</span>
           </div>

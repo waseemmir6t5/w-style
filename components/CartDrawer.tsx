@@ -72,7 +72,7 @@ export function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
-        className="relative flex h-full w-full max-w-[460px] flex-col border-l border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl animate-in slide-in-from-right duration-300"
+        className="relative flex h-full min-h-0 w-full max-w-[460px] flex-col overflow-hidden border-l border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl animate-in slide-in-from-right duration-300"
       >
         {/* Header */}
         <header className="flex items-center justify-between border-b border-[var(--line)] px-5 py-5 sm:px-7">
@@ -142,7 +142,7 @@ export function CartDrawer() {
         </section>
 
         {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">
           {items.length === 0 ? (
             <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center">
               <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-[var(--line)]">
@@ -176,13 +176,13 @@ export function CartDrawer() {
               {items.map((item) => (
                 <article
                   key={item.variant_id}
-                  className="flex gap-4 border-b border-[var(--line)] pb-6"
+                  className="flex min-w-0 gap-3 border-b border-[var(--line)] pb-5 sm:gap-4 sm:pb-6"
                 >
                   {/* Product Image */}
                   <Link
                     href={`/products/${item.slug}`}
                     onClick={closeCart}
-                    className="group relative block h-[124px] w-[96px] shrink-0 overflow-hidden bg-[var(--surface-soft)]"
+                    className="group relative block h-[116px] w-[84px] shrink-0 sm:h-[124px] sm:w-[96px] overflow-hidden bg-[var(--surface-soft)]"
                   >
                     <img
                       src={item.image_url}
@@ -276,7 +276,7 @@ export function CartDrawer() {
 
         {/* Order Summary */}
         {items.length > 0 && (
-          <footer className="border-t border-[var(--line)] bg-[var(--surface-soft)] px-5 pb-5 pt-5 sm:px-7 sm:pb-7">
+          <footer className="shrink-0 border-t border-[var(--line)] bg-[var(--surface-soft)] px-4 pb-4 pt-4 sm:px-7 sm:pb-7 sm:pt-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[var(--muted)]">

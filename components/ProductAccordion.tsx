@@ -1,4 +1,3 @@
-﻿
 "use client";
 
 import { useId, useState } from "react";
@@ -77,7 +76,7 @@ export function ProductAccordion({ product }: { product: Product }) {
                       isOpen ? "rotate-180" : ""
                     }`}
                   >
-                    {isOpen ? "−" : "+"}
+                    {isOpen ? "-" : "+"}
                   </span>
                 </button>
               </h3>
@@ -113,8 +112,8 @@ export function ProductAccordion({ product }: { product: Product }) {
           className="inline-flex w-fit items-center gap-2 text-xs font-semibold text-[var(--ink)] underline underline-offset-4 transition-opacity hover:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           View Policies
-          <span aria-hidden="true">→</span>
-        </Link>AnnouncementBar.tsx
+          <span aria-hidden="true">-&gt;</span>
+        </Link>
       </div>
     </section>
   );

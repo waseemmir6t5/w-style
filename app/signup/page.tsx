@@ -1,119 +1,347 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
+type Step = "form" | "otp";
 
 export default function SignupPage() {
   const router = useRouter();
+
+  const [step, setStep] = useState<Step>("form");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState("");
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (loading) return;
-    setLoading(true);
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSec((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSec]);
+
+  async function requestOtp(isResend: boolean) {
     setError(null);
+    setInfo(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!isResend && (!name.trim() || !normalizedEmail || password.length < 8)) {
+      setError("Please enter your name, a valid email, and a password (at least 8 characters).");
+      return;
+    }
+
+    if (isResend) {
+      setResending(true);
+    } else {
+      setLoading(true);
+    }
 
     try {
-      const res = await fetch("/api/auth/signup", {
+      const res = await fetch(isResend ? "/api/auth/resend-registration-otp" : "/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          isResend
+            ? { email: normalizedEmail }
+            : {
+                name: name.trim(),
+                email: normalizedEmail,
+                phone: phone.trim() || undefined,
+                password,
+              }
+        ),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok) {
+        const retryAfter =
+          typeof data?.retryAfter === "number" ? data.retryAfter : 0;
+        if (retryAfter > 0) {
+          setCooldownSec(retryAfter);
+        }
+        setError(data?.error || "Could not send verification code.");
+        return;
+      }
+
+      setEmail(normalizedEmail);
+      setStep("otp");
+      setOtp("");
+      setCooldownSec(
+        typeof data?.cooldownSeconds === "number" ? data.cooldownSeconds : 60
+      );
+      setInfo(
+        data?.message ||
+          "A 6-digit verification code has been sent to your email."
+      );
+    } catch {
+      setError("Network error while sending verification code.");
+    } finally {
+      setLoading(false);
+      setResending(false);
+    }
+  }
+
+  async function handleSignupSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading || resending) return;
+    await requestOtp(false);
+  }
+
+  async function handleVerifySubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading) return;
+
+    setError(null);
+    setInfo(null);
+
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      setError("Please enter the 6-digit verification code.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/verify-registration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          password,
+          email: email.trim().toLowerCase(),
+          otp: cleanOtp,
         }),
       });
-      const data = await res.json();
+
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok) {
-        setError(data?.error || "Could not create account.");
+        setError(data?.error || "Verification failed.");
         return;
       }
-      router.push("/dashboard");
+
+      router.replace("/dashboard");
       router.refresh();
     } catch {
-      setError("Network error while creating account.");
+      setError("Network error while verifying your account.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="container-store py-16 max-w-md">
-      <form onSubmit={handleSubmit} className="border border-[#e5e5e0] p-7 space-y-5">
-        <div className="space-y-1">
-          <p className="text-xs uppercase tracking-widest text-[#5b6168]">Account</p>
-          <h1 className="text-2xl font-bold">Create Customer Account</h1>
-        </div>
+    <main className="flex min-h-[calc(100vh-80px)] items-center justify-center bg-[#F4F0E8] px-4 py-12 sm:px-6 sm:py-16">
+      <div className="w-full max-w-xl border border-[#DDD7CC] bg-[#FFFDF8] p-6 shadow-[0_24px_70px_rgba(23,23,23,0.08)] sm:p-10">
+        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#A52B32]">
+          W-Style Account
+        </p>
+        <h1 className="mt-3 text-3xl font-black tracking-tight text-[#171717] sm:text-4xl">
+          {step === "form" ? "Create your account" : "Verify your email"}
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-[#6A655E]">
+          {step === "form"
+            ? "Enter your details to receive a 6-digit email verification code."
+            : `Enter the 6-digit code sent to ${email}.`}
+        </p>
 
-        {error && (
-          <div role="alert" className="p-3 text-xs bg-red-50 border border-red-200 text-red-800">
+        {error ? (
+          <div
+            role="alert"
+            className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
             {error}
           </div>
+        ) : null}
+
+        {info ? (
+          <div
+            role="status"
+            className="mt-5 border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          >
+            {info}
+          </div>
+        ) : null}
+
+        {step === "form" ? (
+          <form onSubmit={handleSignupSubmit} className="mt-8 space-y-5">
+            <div>
+              <label
+                htmlFor="signup-name"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+              >
+                Full Name
+              </label>
+              <input
+                id="signup-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-[#A49C90] hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="signup-email"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+              >
+                Email Address
+              </label>
+              <input
+                id="signup-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-[#A49C90] hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="signup-phone"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+              >
+                Phone (Optional)
+              </label>
+              <input
+                id="signup-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 text-sm text-[#171717] outline-none transition-colors placeholder:text-[#A49C90] hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="signup-password"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+              >
+                Password
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id="signup-password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-13 w-full border border-[#CFC8BC] bg-transparent px-4 pr-12 text-sm text-[#171717] outline-none transition-colors hover:border-[#8A8177] focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#6A655E] transition-colors hover:text-[#A52B32] focus-visible:outline-2 focus-visible:outline-[#A52B32]"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || resending}
+              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Sending code..." : "Continue & Send OTP"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifySubmit} className="mt-8 space-y-5">
+            <div>
+              <label
+                htmlFor="signup-otp"
+                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#393631]"
+              >
+                6-Digit Verification Code
+              </label>
+              <input
+                id="signup-otp"
+                name="otp"
+                type="text"
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                autoComplete="one-time-code"
+                required
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="123456"
+                className="mt-2 h-14 w-full border border-[#CFC8BC] bg-transparent px-4 text-center text-xl font-bold tracking-[0.4em] text-[#171717] outline-none transition-colors focus:border-[#A52B32] focus:ring-2 focus:ring-[#A52B32]/10"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || resending}
+              className="flex h-14 w-full items-center justify-center bg-[#171717] px-6 text-xs font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A52B32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A52B32] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "Verifying..." : "Verify & Create Account"}
+            </button>
+
+            <div className="flex items-center justify-between gap-3 pt-1 text-sm">
+              <button
+                type="button"
+                disabled={loading || resending || cooldownSec > 0}
+                onClick={() => requestOtp(true)}
+                className="font-bold text-[#A52B32] underline underline-offset-4 disabled:cursor-not-allowed disabled:text-[#A49C90]"
+              >
+                {resending
+                  ? "Resending..."
+                  : cooldownSec > 0
+                    ? `Resend in ${cooldownSec}s`
+                    : "Resend code"}
+              </button>
+
+              <button
+                type="button"
+                disabled={loading || resending}
+                onClick={() => {
+                  setStep("form");
+                  setOtp("");
+                  setError(null);
+                  setInfo(null);
+                }}
+                className="font-semibold text-[#6A655E] transition-colors hover:text-[#A52B32] disabled:opacity-50"
+              >
+                Change email
+              </button>
+            </div>
+          </form>
         )}
 
-        <label className="block space-y-1 text-xs font-medium">
-          <span>Full Name *</span>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
-          />
-        </label>
-
-        <label className="block space-y-1 text-xs font-medium">
-          <span>Email *</span>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
-          />
-        </label>
-
-        <label className="block space-y-1 text-xs font-medium">
-          <span>Mobile Number</span>
-          <input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="03001234567"
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
-          />
-        </label>
-
-        <label className="block space-y-1 text-xs font-medium">
-          <span>Password (min 8 chars) *</span>
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
-          />
-        </label>
-
-        <button type="submit" disabled={loading} className="btn-primary w-full py-3">
-          {loading ? "Creating account..." : "Create Account"}
-        </button>
-
-        <p className="text-xs text-[#5b6168] text-center">
-          Already registered?{" "}
-          <Link href="/login" className="text-[#123c32] font-semibold underline">
-            Sign in
+        <p className="mt-8 border-t border-[#DDD7CC] pt-6 text-center text-sm text-[#6A655E]">
+          Already have an account?{" "}
+          <Link href="/login" className="font-bold text-[#A52B32] underline underline-offset-4 transition-colors hover:text-[#171717]">
+            Log in
           </Link>
         </p>
-      </form>
-    </div>
+      </div>
+    </main>
   );
 }
+
+
+

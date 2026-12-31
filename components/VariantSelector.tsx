@@ -113,7 +113,7 @@ export function VariantSelector({
   }
 
   return (
-    <div className="space-y-7">
+    <div className="min-w-0 space-y-6 sm:space-y-7">
       {/* Color Selection */}
       {colors.length > 0 && (
         <section className="space-y-4">
@@ -127,7 +127,7 @@ export function VariantSelector({
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5 sm:gap-3">
             {colors.map((color) => {
               const active = color.color === selectedColor;
 
@@ -187,7 +187,7 @@ export function VariantSelector({
                   onClick={() => handleSizeChange(variant.size)}
                   aria-pressed={active}
                   aria-label={`${variant.size}${disabled ? ", out of stock" : ""}`}
-                  className={`flex min-h-12 min-w-14 items-center justify-center border px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  className={`flex min-h-12 min-w-[56px] items-center justify-center border px-4 py-2 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                     active
                       ? "border-[var(--ink)] bg-[var(--ink)] text-white"
                       : "border-[var(--line)] text-[var(--ink)] hover:border-[var(--ink)]"
@@ -211,7 +211,7 @@ export function VariantSelector({
 
       {/* Variant Availability */}
       <div
-        className="flex min-h-6 items-center justify-between gap-3 border-y border-[var(--line)] py-3 text-xs"
+        className="flex min-h-6 flex-wrap items-center justify-between gap-2 border-y border-[var(--line)] py-3 text-xs"
         aria-live="polite"
       >
         {activeVariant ? (
@@ -246,7 +246,7 @@ export function VariantSelector({
           Quantity
         </p>
 
-        <div className="flex h-12 w-36 items-center justify-between border border-[var(--line)]">
+        <div className="flex h-12 w-36 max-w-full items-center justify-between border border-[var(--line)]">
           <button
             type="button"
             onClick={() =>
@@ -285,7 +285,7 @@ export function VariantSelector({
         type="button"
         onClick={handleAdd}
         disabled={!inStock || !activeVariant}
-        className="btn-primary flex min-h-14 w-full items-center justify-center px-5 text-sm font-semibold uppercase tracking-[0.12em] transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45"
+        className="btn-primary flex min-h-14 w-full items-center justify-center px-4 sm:px-5 text-sm font-semibold uppercase tracking-[0.12em] transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45"
       >
         {inStock
           ? `Add to Bag - ${formatPrice(product.price_pkr * quantity)}`

@@ -154,13 +154,13 @@ export function CartProvider({
               quantity: Math.min(item.quantity, item.max_stock),
             }));
 
-          setItems(restoredItems);
+          window.setTimeout(() => { setItems(restoredItems); }, 0);
         }
       }
     } catch {
       // Ignore invalid or unavailable browser storage.
     } finally {
-      setHydrated(true);
+      window.setTimeout(() => { setHydrated(true); }, 0);
     }
   }, []);
 
@@ -347,5 +347,6 @@ export function useCart() {
 
   return context;
 }
+
 
 

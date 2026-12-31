@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { useCallback, useState } from "react";
@@ -93,11 +93,11 @@ export function ProductDetailClient({
   );
 
   return (
-    <main className="container-store py-7 pb-28 sm:py-10 sm:pb-28 lg:pb-10">
+    <main className="container-store min-w-0 py-6 pb-28 sm:py-10 sm:pb-28 lg:pb-12">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-7 flex flex-wrap items-center gap-2 text-[11px] tracking-wide text-[var(--muted)]"
+        className="mb-6 flex min-w-0 flex-wrap items-center gap-2 text-[11px] tracking-wide text-[var(--muted)]"
       >
         <Link href="/" className="transition-colors hover:text-[var(--ink)]">
           Home
@@ -124,9 +124,9 @@ export function ProductDetailClient({
       </nav>
 
       {/* Product Layout */}
-      <div className="grid items-start gap-9 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+      <div className="grid min-w-0 items-start gap-7 sm:gap-9 lg:grid-cols-12 lg:gap-12 xl:gap-16">
         {/* Product Gallery */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <ProductGallery
             images={images}
             fallbackUrl={product.image_url}
@@ -136,8 +136,8 @@ export function ProductDetailClient({
         </div>
 
         {/* Product Information */}
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-24">
+        <div className="min-w-0 lg:col-span-5">
+          <div className="min-w-0 lg:sticky lg:top-24">
             {/* Product Heading */}
             <div className="border-b border-[var(--line)] pb-6">
               <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -158,7 +158,7 @@ export function ProductDetailClient({
                 W-STYLE / MODERN MENSWEAR
               </p>
 
-              <h1 className="text-2xl font-bold leading-tight tracking-[-0.035em] text-[var(--ink)] sm:text-3xl xl:text-[38px]">
+              <h1 className="text-[26px] font-bold leading-[1.12] tracking-[-0.04em] text-[var(--ink)] sm:text-3xl xl:text-[38px]">
                 {product.title}
               </h1>
 
@@ -169,7 +169,7 @@ export function ProductDetailClient({
               )}
 
               {/* Price */}
-              <div className="mt-5 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="text-xl font-bold tracking-tight text-[var(--ink)]">
                   {formatPrice(product.price_pkr)}
                 </span>
@@ -267,7 +267,7 @@ export function ProductDetailClient({
 
       {/* Mobile Sticky Add to Bag */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface-elevated)]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-lg lg:hidden">
-        <div className="mx-auto flex max-w-lg items-center gap-3">
+        <div className="mx-auto flex w-full max-w-lg items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">
               {selectedVariant

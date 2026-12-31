@@ -55,3 +55,80 @@ export async function sendOtpEmail(toEmail: string, otp: string) {
   console.log(`[w-style OTP] Email: ${toEmail} | OTP: ${otp}`);
   return { delivered: false, provider: "console" };
 }
+export function hashRegistrationOtp(email: string, otp: string): string {
+  const secret = process.env.AUTH_OTP_SECRET;
+
+  if (!secret || secret.length < 32) {
+    throw new Error("AUTH_OTP_SECRET is missing or invalid");
+  }
+
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`${email.toLowerCase()}:${otp}`)
+    .digest("hex");
+}
+
+export function verifyRegistrationOtpHash(
+  email: string,
+  otp: string,
+  storedHash: string
+): boolean {
+  const expected = Buffer.from(hashRegistrationOtp(email, otp), "hex");
+  const actual = Buffer.from(storedHash, "hex");
+
+  return (
+    expected.length === actual.length &&
+    crypto.timingSafeEqual(expected, actual)
+  );
+}
+
+export async function sendRegistrationOtpEmail(
+  toEmail: string,
+  otp: string
+) {
+  const resendKey = process.env.RESEND_API_KEY;
+  const fromEmail =
+    process.env.SMTP_FROM ||
+    process.env.EMAIL_FROM ||
+    "onboarding@resend.dev";
+
+  if (!resendKey) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Email provider is not configured");
+    }
+
+    console.log(`[W-STYLE registration OTP] ${toEmail}: ${otp}`);
+    return { delivered: false, provider: "console" };
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${resendKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [toEmail],
+      subject: "Verify your W-STYLE account",
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:32px;color:#171717">
+          <h1 style="letter-spacing:3px">W-STYLE.</h1>
+          <h2>Verify your email address</h2>
+          <p>Use this verification code to complete your W-STYLE registration:</p>
+          <div style="font-size:32px;font-weight:bold;letter-spacing:10px;padding:20px 0">
+            ${otp}
+          </div>
+          <p>This code expires in 10 minutes.</p>
+          <p>If you did not request this code, you can ignore this email.</p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Registration email delivery failed (${response.status})`);
+  }
+
+  return { delivered: true, provider: "resend" };
+}

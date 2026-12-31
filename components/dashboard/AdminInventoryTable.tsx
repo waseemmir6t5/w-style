@@ -105,44 +105,44 @@ export function AdminInventoryTable({
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       {message && (
-        <div className="p-3 text-xs bg-[#f7f7f5] border border-[#123c32] text-[#123c32]">
+        <div className="border border-[#171717]/20 bg-[#F4F0E8] px-4 py-3 text-sm font-medium text-[#171717]">
           {message}
         </div>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-xl font-bold">COD Orders Queue ({orders.length})</h2>
-        <div className="overflow-x-auto border border-[#e5e5e0]">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead className="bg-[#f7f7f5] border-b border-[#e5e5e0] text-xs uppercase text-[#5b6168]">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6A655E]">Order management</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[#171717]">COD Orders Queue</h2></div><span className="border border-[#E9E5DC] bg-[#F4F0E8] px-3 py-1.5 text-xs font-semibold">{orders.length} Orders</span></div>
+        <div className="overflow-x-auto border border-[#E9E5DC] bg-white shadow-sm">
+          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <thead className="border-b border-[#E9E5DC] bg-[#F4F0E8] text-[10px] uppercase tracking-wider text-[#6A655E]">
               <tr>
-                <th className="py-3 px-4">Order</th>
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">City</th>
-                <th className="py-3 px-4">Total</th>
-                <th className="py-3 px-4">Status</th>
+                <th className="px-4 py-4">Order</th>
+                <th className="px-4 py-4">Customer</th>
+                <th className="px-4 py-4">City</th>
+                <th className="px-4 py-4">Total</th>
+                <th className="px-4 py-4">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e5e5e0]">
+            <tbody className="divide-y divide-[#E9E5DC]">
               {orders.map((o) => (
-                <tr key={o.id}>
-                  <td className="py-3 px-4 font-semibold">{o.order_number}</td>
-                  <td className="py-3 px-4">
+                <tr key={o.id} className="transition-colors hover:bg-[#F4F0E8]/60">
+                  <td className="px-4 py-4 font-semibold">{o.order_number}</td>
+                  <td className="px-4 py-4">
                     <p className="font-medium">{o.customer_name}</p>
                     <p className="text-xs text-[#5b6168]">{o.phone}</p>
                   </td>
-                  <td className="py-3 px-4 text-xs text-[#5b6168]">{o.city}</td>
-                  <td className="py-3 px-4 font-medium">PKR {o.total_pkr.toLocaleString()}</td>
-                  <td className="py-3 px-4">
+                  <td className="px-4 py-4 text-xs text-[#5b6168]">{o.city}</td>
+                  <td className="px-4 py-4 font-medium">PKR {o.total_pkr.toLocaleString()}</td>
+                  <td className="px-4 py-4">
                     <select
                       disabled={busyId === `order-${o.id}`}
                       value={o.status}
                       onChange={(e) =>
                         void updateOrderStatus(o.id, e.target.value as AdminOrderRow["status"])
                       }
-                      className="border border-[#e5e5e0] bg-white px-2.5 py-1.5 text-xs uppercase"
+                      className="min-w-[125px] border border-[#E9E5DC] bg-white px-3 py-2 text-xs font-semibold uppercase outline-none transition focus:border-[#171717] disabled:cursor-wait disabled:opacity-50"
                     >
                       {ORDER_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -158,28 +158,28 @@ export function AdminInventoryTable({
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-xl font-bold">Variant Stock Control ({variants.length})</h2>
-        <div className="overflow-x-auto border border-[#e5e5e0]">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead className="bg-[#f7f7f5] border-b border-[#e5e5e0] text-xs uppercase text-[#5b6168]">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6A655E]">Inventory management</p><h2 className="mt-1 text-xl font-bold tracking-tight text-[#171717]">Variant Stock Control</h2></div><span className="border border-[#E9E5DC] bg-[#F4F0E8] px-3 py-1.5 text-xs font-semibold">{variants.length} Variants</span></div>
+        <div className="overflow-x-auto border border-[#E9E5DC] bg-white shadow-sm">
+          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <thead className="border-b border-[#E9E5DC] bg-[#F4F0E8] text-[10px] uppercase tracking-wider text-[#6A655E]">
               <tr>
-                <th className="py-3 px-4">SKU</th>
-                <th className="py-3 px-4">Product</th>
-                <th className="py-3 px-4">Variant</th>
-                <th className="py-3 px-4">Stock Qty</th>
-                <th className="py-3 px-4 text-right">Action</th>
+                <th className="px-4 py-4">SKU</th>
+                <th className="px-4 py-4">Product</th>
+                <th className="px-4 py-4">Variant</th>
+                <th className="px-4 py-4">Stock Qty</th>
+                <th className="px-4 py-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e5e5e0]">
+            <tbody className="divide-y divide-[#E9E5DC]">
               {variants.map((v) => (
-                <tr key={v.variant_id}>
-                  <td className="py-3 px-4 font-mono text-xs">{v.sku}</td>
-                  <td className="py-3 px-4 font-medium">{v.title}</td>
-                  <td className="py-3 px-4 text-xs text-[#5b6168]">
+                <tr key={v.variant_id} className="transition-colors hover:bg-[#F4F0E8]/60">
+                  <td className="px-4 py-4 font-mono text-xs">{v.sku}</td>
+                  <td className="px-4 py-4 font-medium">{v.title}</td>
+                  <td className="px-4 py-4 text-xs text-[#5b6168]">
                     {v.color} · {v.size}
                   </td>
-                  <td className="py-3 px-4">
+                  <td className="px-4 py-4">
                     <input
                       type="number"
                       min={0}
@@ -190,15 +190,15 @@ export function AdminInventoryTable({
                           [v.variant_id]: Number(e.target.value),
                         }))
                       }
-                      className="w-24 border border-[#e5e5e0] px-2.5 py-1 text-sm"
+                      className="w-24 border border-[#E9E5DC] bg-white px-3 py-2 text-sm tabular-nums outline-none transition focus:border-[#171717]"
                     />
                   </td>
-                  <td className="py-3 px-4 text-right">
+                  <td className="px-4 py-4 text-right">
                     <button
                       type="button"
                       disabled={busyId === `var-${v.variant_id}`}
                       onClick={() => void saveStock(v.variant_id)}
-                      className="btn-secondary py-1.5 px-3 text-xs"
+                      className="btn-secondary px-4 py-2 text-xs font-semibold transition-opacity disabled:cursor-wait disabled:opacity-50"
                     >
                       Save
                     </button>

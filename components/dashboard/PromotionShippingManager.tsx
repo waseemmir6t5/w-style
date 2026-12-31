@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -107,10 +107,10 @@ const inputClass =
 const labelClass = "block space-y-1.5 text-xs font-semibold text-[#45494d]";
 
 const buttonPrimary =
-  "bg-[#123c32] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
+  "bg-[#141414] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
 
 const buttonSecondary =
-  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold transition hover:border-[#123c32] disabled:opacity-50";
+  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold transition hover:border-[#141414] disabled:opacity-50";
 
 function formatPKR(value: number) {
   return `PKR ${Number(value || 0).toLocaleString("en-PK")}`;
@@ -185,7 +185,7 @@ function Toggle({
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-5 w-5 accent-[#123c32]"
+        className="h-5 w-5 accent-[#141414]"
       />
     </label>
   );
@@ -285,9 +285,7 @@ export function PromotionShippingManager() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  useEffect(() => { const id = window.setTimeout(() => { void loadData(); }, 0); return () => window.clearTimeout(id); }, [loadData]);
 
   async function request(
     url: string,
@@ -514,7 +512,7 @@ export function PromotionShippingManager() {
 
   return (
     <div className="space-y-7">
-      <div className="relative overflow-hidden bg-[#123c32] p-6 text-white sm:p-8">
+      <div className="relative overflow-hidden bg-[#141414] p-6 text-white sm:p-8">
         <div className="relative z-10 max-w-2xl space-y-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/60">
             W-STYLE / COMMERCE CONTROL
@@ -567,7 +565,7 @@ export function PromotionShippingManager() {
             onClick={() => setActiveTab(tab.id)}
             className={`min-w-fit border-b-2 px-4 py-3 text-left transition ${
               activeTab === tab.id
-                ? "border-[#123c32] text-[#123c32]"
+                ? "border-[#141414] text-[#141414]"
                 : "border-transparent text-[#858a8e] hover:text-[#222]"
             }`}
           >
@@ -681,9 +679,9 @@ export function PromotionShippingManager() {
                       </div>
                       <p className="text-xs text-[#777d81]">
                         {item.discount_type === "percentage" ? `${item.discount_value}% off` : `${formatPKR(item.discount_value)} off`}
-                        {" · "}{item.target_type}
-                        {item.category_name ? ` · ${item.category_name}` : ""}
-                        {item.product_title ? ` · ${item.product_title}` : ""}
+                        {" Â· "}{item.target_type}
+                        {item.category_name ? ` Â· ${item.category_name}` : ""}
+                        {item.product_title ? ` Â· ${item.product_title}` : ""}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -768,9 +766,9 @@ export function PromotionShippingManager() {
                       </div>
                       <p className="text-xs text-[#777d81]">
                         {item.discount_type === "percentage" ? `${item.discount_value}% off` : `${formatPKR(item.discount_value)} off`}
-                        {" · "}Used {item.usage_count}{item.usage_limit === null ? " times" : ` / ${item.usage_limit}`}
-                        {" · "}Minimum {formatPKR(item.min_order_pkr)}
-                        {" · "}{item.redemption_count} redemptions
+                        {" Â· "}Used {item.usage_count}{item.usage_limit === null ? " times" : ` / ${item.usage_limit}`}
+                        {" Â· "}Minimum {formatPKR(item.min_order_pkr)}
+                        {" Â· "}{item.redemption_count} redemptions
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -900,7 +898,7 @@ export function PromotionShippingManager() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e5e0] pt-5">
-        <p className="text-[10px] text-[#858a8e]">W-Style Commerce Management · Database-backed settings</p>
+        <p className="text-[10px] text-[#858a8e]">W-Style Commerce Management Â· Database-backed settings</p>
         <button type="button" disabled={loading || saving} onClick={() => void loadData()} className={buttonSecondary}>
           Refresh settings
         </button>
@@ -908,4 +906,5 @@ export function PromotionShippingManager() {
     </div>
   );
 }
+
 

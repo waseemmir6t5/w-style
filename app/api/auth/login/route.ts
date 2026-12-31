@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { pool } from "@/lib/db";
 import { buildSessionCookie, createSession, verifyPassword } from "@/lib/auth";
@@ -29,14 +29,22 @@ export async function POST(req: NextRequest) {
     phone: string | null;
     password_hash: string;
     role: "customer" | "admin";
+    email_verified_at: Date | null;
   }>(
-    `SELECT id, name, email, phone, password_hash, role FROM users WHERE email = $1 LIMIT 1`,
+    `SELECT id, name, email, phone, password_hash, role, email_verified_at FROM users WHERE email = $1 LIMIT 1`,
     [email]
   );
 
   const row = found.rows[0];
   if (!row || !verifyPassword(parsed.data.password, row.password_hash)) {
     return NextResponse.json({ ok: false, error: "Invalid email or password." }, { status: 401 });
+  }
+
+  if (!row.email_verified_at) {
+    return NextResponse.json(
+      { ok: false, error: "Please verify your email before logging in." },
+      { status: 403 }
+    );
   }
 
   const { rawToken, expiresAt } = await createSession(row.id);
@@ -46,3 +54,4 @@ export async function POST(req: NextRequest) {
   res.cookies.set(buildSessionCookie(rawToken, expiresAt));
   return res;
 }
+

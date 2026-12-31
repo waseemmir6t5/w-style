@@ -30,50 +30,128 @@ export function SearchDrawer() {
   if (!isSearchOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 flex justify-end">
-      <div className="w-full max-w-lg bg-white h-full flex flex-col">
-        <div className="p-4 border-b border-[#e5e5e0] flex items-center gap-3">
-          <SearchIcon className="w-5 h-5 text-[#5b6168]" />
-          <input
-            type="search"
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search shalwar kameez, shirts, trousers..."
-            className="flex-1 text-sm outline-none"
-          />
-          <button type="button" onClick={closeSearch} aria-label="Close search" className="p-1">
-            <CloseIcon className="w-5 h-5" />
+    <div
+      className="w-search-backdrop fixed inset-0 z-[60] flex justify-end bg-black/60 backdrop-blur-sm"
+      role="presentation"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) closeSearch();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search W-Style products"
+        className="w-search-panel flex h-full min-h-0 w-full max-w-2xl flex-col overflow-hidden bg-[#F4F0E8] text-[#171717] shadow-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DDD7CC] px-4 py-4 sm:px-9 sm:py-6">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#A52B32]">
+              W-STYLE / DISCOVER
+            </p>
+            <h2 className="mt-2 text-2xl font-black uppercase tracking-tight">
+              Find your style
+            </h2>
+          </div>
+          <button type="button" onClick={closeSearch} aria-label="Close search" className="w-icon-button">
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="shrink-0 px-4 pt-5 sm:px-9 sm:pt-10">
+          <label htmlFor="w-style-search" className="mb-3 block text-[10px] font-bold uppercase tracking-[0.2em] text-[#6A655E]">
+            What are you looking for?
+          </label>
+          <div className="flex items-center gap-3 border-b-2 border-[#171717] pb-4 transition-colors focus-within:border-[#A52B32]">
+            <SearchIcon className="h-6 w-6 shrink-0 text-[#A52B32]" />
+            <input
+              id="w-style-search"
+              type="search"
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search menswear..."
+              className="min-w-0 flex-1 bg-transparent text-lg font-medium outline-none placeholder:text-[#A49C91] sm:text-2xl"
+            />
+            {query && (
+              <button type="button" onClick={() => setQuery("")} className="text-[10px] font-bold uppercase tracking-widest text-[#6A655E] hover:text-[#A52B32]">
+                Clear
+              </button>
+            )}
+          </div>
+          <p className="mt-4 text-[10px] uppercase tracking-widest text-[#8A8177]">
+            Search products, styles and collections
+          </p>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-9 sm:py-8">
+          <div className="mb-5 flex items-center justify-between">
+            <h3 className="text-xs font-black uppercase tracking-[0.2em]">
+              {query.trim() ? "Search results" : "Discover W-Style"}
+            </h3>
+            {loading && (
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#A52B32]">
+                Searching...
+              </span>
+            )}
+          </div>
+
           {loading ? (
-            <p className="text-sm text-[#5b6168]">Searching catalog...</p>
-          ) : results.length === 0 ? (
-            <p className="text-sm text-[#5b6168]">No matching menswear items found.</p>
-          ) : (
-            results.map((p) => (
-              <Link
-                key={p.id}
-                href={`/products/${p.slug}`}
-                onClick={closeSearch}
-                className="flex items-center gap-3 p-2.5 border border-[#e5e5e0] hover:bg-[#f7f7f5]"
-              >
-                <img
-                  src={p.image_url}
-                  alt={p.title}
-                  className="w-14 h-16 object-cover bg-[#f7f7f5]"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{p.title}</p>
-                  <p className="text-xs text-[#5b6168]">PKR {p.price_pkr.toLocaleString()}</p>
+            <div className="space-y-3">
+              {[1, 2, 3].map((item) => (
+                <div key={item} className="flex animate-pulse gap-4">
+                  <div className="h-24 w-20 bg-[#E3DED4]" />
+                  <div className="flex-1 space-y-3 pt-3">
+                    <div className="h-3 w-2/3 bg-[#E3DED4]" />
+                    <div className="h-3 w-1/3 bg-[#E3DED4]" />
+                  </div>
                 </div>
-              </Link>
-            ))
+              ))}
+            </div>
+          ) : results.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {results.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/products/${p.slug}`}
+                  onClick={closeSearch}
+                  className="group flex min-w-0 gap-3 border border-[#DDD7CC] bg-[#FFFDF8] p-2.5 sm:gap-4 sm:p-3 transition-all duration-300 hover:-translate-y-1 hover:border-[#A52B32] hover:shadow-lg"
+                >
+                  <div className="h-24 w-[68px] shrink-0 sm:h-28 sm:w-20 overflow-hidden bg-[#E9E5DC]">
+                    <img
+                      src={p.image_url}
+                      alt={p.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col justify-center">
+                    <p className="line-clamp-2 text-sm font-bold uppercase tracking-tight">{p.title}</p>
+                    <p className="mt-2 text-xs font-semibold text-[#A52B32]">
+                      PKR {p.price_pkr.toLocaleString("en-PK")}
+                    </p>
+                    <span className="mt-3 text-[9px] font-bold uppercase tracking-widest text-[#6A655E] transition-colors group-hover:text-[#A52B32]">
+                      View product ↗
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : query.trim() ? (
+            <p className="py-12 text-center text-sm text-[#6A655E]">
+              No matching products found. Try another search.
+            </p>
+          ) : (
+            <p className="py-12 text-center text-sm text-[#8A8177]">
+              Start typing to discover your next favourite style.
+            </p>
           )}
         </div>
-      </div>
+
+        <div className="shrink-0 border-t border-[#DDD7CC] px-4 py-4 sm:px-9">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#8A8177]">
+            W-STYLE / MODERN MENSWEAR
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

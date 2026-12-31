@@ -94,11 +94,11 @@ export function ProductGallery({
 
   return (
     <section
-      className="w-full space-y-3 sm:space-y-4"
+      className="w-full min-w-0 space-y-3 sm:space-y-4"
       aria-label="Product images"
     >
       {/* Main Product Image */}
-      <div className="group relative aspect-[4/5] overflow-hidden bg-[var(--surface-soft)]">
+      <div className="group relative aspect-[4/5] w-full min-w-0 overflow-hidden border border-[var(--line)] bg-[var(--surface-soft)]">
         <img
           key={current.url}
           src={current.url}
@@ -106,7 +106,7 @@ export function ProductGallery({
           fetchPriority="high"
           decoding="async"
           draggable={false}
-          className="h-full w-full select-none object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+          className="h-full w-full select-none object-cover transition-transform duration-500 ease-out sm:duration-700 sm:group-hover:scale-[1.025]"
         />
 
         <div
@@ -121,7 +121,7 @@ export function ProductGallery({
               type="button"
               onClick={showPrevious}
               aria-label="Previous product image"
-              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)]/90 text-[var(--ink)] opacity-100 shadow-sm backdrop-blur-sm transition-all hover:bg-[var(--ink)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:left-4 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+              className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)]/90 text-[var(--ink)] opacity-100 shadow-sm backdrop-blur-sm transition-all hover:bg-[var(--ink)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:left-4 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -142,7 +142,7 @@ export function ProductGallery({
               type="button"
               onClick={showNext}
               aria-label="Next product image"
-              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)]/90 text-[var(--ink)] opacity-100 shadow-sm backdrop-blur-sm transition-all hover:bg-[var(--ink)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:right-4 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+              className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)]/90 text-[var(--ink)] opacity-100 shadow-sm backdrop-blur-sm transition-all hover:bg-[var(--ink)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:right-4 sm:h-11 sm:w-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -170,7 +170,7 @@ export function ProductGallery({
       {/* Thumbnail Navigation */}
       {hasMultipleImages && (
         <div
-          className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible"
+          className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin]"
           aria-label="Choose product image"
         >
           {list.map((img, idx) => {
@@ -183,7 +183,7 @@ export function ProductGallery({
                 onClick={() => selectImage(idx)}
                 aria-label={`View product image ${idx + 1}`}
                 aria-pressed={active}
-                className={`group relative aspect-[4/5] w-[76px] shrink-0 overflow-hidden border bg-[var(--surface-soft)] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 sm:w-full ${
+                className={`group relative aspect-[4/5] w-[72px] shrink-0 snap-start sm:w-[88px] md:w-[96px] overflow-hidden border bg-[var(--surface-soft)] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 sm:w-[92px] ${
                   active
                     ? "border-[var(--ink)]"
                     : "border-[var(--line)] hover:border-[var(--ink)]"

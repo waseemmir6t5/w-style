@@ -22,7 +22,7 @@ const PRICES: Record<string, [string, number, number]> = {
 };
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const PER_PAGE = 24;
-const field = "w-full rounded-full border border-[#e5e5e0] bg-white px-4 py-3 text-sm";
+const field = "w-full rounded-sm border border-[#e5e5e0] bg-white px-4 py-3 text-sm";
 
 export async function ProductListing({ slug, search }: { slug?: string; search: Search }) {
   const get = (k: string) => (typeof search[k] === "string" ? (search[k] as string).trim() : "");
@@ -83,14 +83,14 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
   const chips = Object.entries(active).filter(([k]) => k !== "sort");
 
   return (
-    <div className="container-store space-y-6 py-10 text-[#123c32]">
+    <div className="container-store space-y-8 py-8 text-[var(--ink)] sm:py-10 lg:space-y-10 lg:py-14">
       <div className="text-center">
-        <h1 className="text-4xl font-black uppercase">{category?.name ?? "All Products"}</h1>
-        <p className="mt-2 text-sm text-[#5b6168]">{total} products</p>
+        <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl lg:text-5xl">{category?.name ?? "All Products"}</h1>
+        <p className="mt-3 text-sm text-[var(--muted)]">{total} products</p>
       </div>
 
       <FilterBar
-        key={JSON.stringify([base, search])}
+        key={base}
         action={base}
         values={{ q, size, color, price, sort, sale, stock }}
         sizes={sizes}
@@ -100,29 +100,29 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
       />
 
       {chips.length > 0 && (
-        <div className="flex flex-wrap gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {chips.map(([k, v]) => (
-            <Link key={k} href={without(k)} className="rounded-full border border-[#123c32] px-3 py-1.5">
+            <Link key={k} href={without(k)} className="inline-flex items-center gap-2 rounded-sm border border-[var(--line)] bg-[var(--surface-soft)] px-3 py-2 text-[var(--ink)] transition-colors hover:border-[var(--accent)]">
               {k === "price" ? PRICES[v][0] : k === "sale" ? "On sale" : k === "stock" ? "In stock" : v} x
             </Link>
           ))}
-          <Link href={base} className="px-3 py-1.5 underline">Clear all</Link>
+          <Link href={base} className="px-3 py-2 font-semibold text-[var(--accent)] underline underline-offset-4">Clear all</Link>
         </div>
       )}
 
       {result.rows.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 lg:gap-x-7 xl:grid-cols-4">
           {result.rows.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
       ) : (
-        <p className="py-16 text-center text-sm">No products found. <Link href={base} className="underline">Clear filters</Link></p>
+        <p className="rounded-sm border border-[var(--line)] bg-[var(--surface-soft)] px-5 py-20 text-center text-sm leading-7 text-[var(--muted)]">No products found. <Link href={base} className="underline">Clear filters</Link></p>
       )}
 
       {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-center gap-4 pt-6 text-sm">
-          {page > 1 && <Link href={url({ ...active, page: String(page - 1) })} className="rounded-full border border-[#123c32] px-5 py-2">Previous</Link>}
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-3 pt-6 text-sm">
+          {page > 1 && <Link href={url({ ...active, page: String(page - 1) })} className="rounded-sm border border-[var(--line)] px-5 py-3 font-semibold transition-colors hover:border-[var(--ink)]">Previous</Link>}
           <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={url({ ...active, page: String(page + 1) })} className="rounded-full bg-[#123c32] px-5 py-2 text-white">Next</Link>}
+          {page < pages && <Link href={url({ ...active, page: String(page + 1) })} className="rounded-sm bg-[var(--ink)] px-5 py-3 font-semibold text-white transition-opacity hover:opacity-80">Next</Link>}
         </nav>
       )}
     </div>

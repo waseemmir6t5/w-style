@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,11 +18,11 @@ function formatPrice(value: number) {
   return `PKR ${value.toLocaleString("en-PK")}`;
 }
 
-export function CatalogShell() {
+export function CatalogShell({ initialCategory = "all" }: { initialCategory?: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<[string, string][]>([]);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState<SortOption>("featured");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -217,7 +217,7 @@ export function CatalogShell() {
     setPage(1);
   }
 
-  function FilterContent() {
+  const filterContentNode = (() => {
     return (
       <div className="space-y-7">
         <div className="flex items-center justify-between">
@@ -316,14 +316,14 @@ export function CatalogShell() {
         </div>
       </div>
     );
-  }
+  })();
 
   return (
     <section
-      className="container-store space-y-8 py-8 sm:py-12"
+      className="container-store min-w-0 space-y-8 py-8 sm:py-12"
       aria-busy={loading}
     >
-      <header className="space-y-4 border-b border-[var(--line)] pb-8 sm:pb-10">
+      <header className="min-w-0 space-y-4 border-b border-[var(--line)] pb-8 sm:pb-10">
         <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--muted)]">
           W-Style / The Collection
         </p>
@@ -345,7 +345,7 @@ export function CatalogShell() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
         <label htmlFor="catalog-search" className="sr-only">
           Search products
         </label>
@@ -376,7 +376,7 @@ export function CatalogShell() {
 
       <nav
         aria-label="Product categories"
-        className="flex gap-2 overflow-x-auto border-b border-[var(--line)] pb-4"
+        className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain border-b border-[var(--line)] pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"
@@ -408,7 +408,7 @@ export function CatalogShell() {
         ))}
       </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4 sm:gap-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -516,7 +516,7 @@ export function CatalogShell() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
           <aside className="hidden lg:block">
             <div className="sticky top-28">
-              <FilterContent />
+              {filterContentNode}
             </div>
           </aside>
 
@@ -548,7 +548,7 @@ export function CatalogShell() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 xl:grid-cols-3">
+                <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-10 xl:grid-cols-3">
                   {visibleProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
@@ -601,7 +601,7 @@ export function CatalogShell() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="mobile-filter-title"
-            className="absolute right-0 top-0 flex h-full w-[min(88%,420px)] flex-col bg-[var(--surface)] shadow-2xl"
+            className="absolute right-0 top-0 flex h-full max-h-[100dvh] w-[min(88%,420px)] flex-col bg-[var(--surface)] shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-5">
               <h2
@@ -621,8 +621,8 @@ export function CatalogShell() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
-              <FilterContent />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
+              {filterContentNode}
             </div>
 
             <div className="grid grid-cols-2 gap-3 border-t border-[var(--line)] p-5">
@@ -647,3 +647,4 @@ export function CatalogShell() {
     </section>
   );
 }
+

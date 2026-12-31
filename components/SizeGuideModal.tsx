@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { useEffect, useId, useRef } from "react";
@@ -99,7 +99,7 @@ export function SizeGuideModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-2 backdrop-blur-sm sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -111,10 +111,10 @@ export function SizeGuideModal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto border border-[var(--line)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-2xl"
+        className="relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-y-auto overscroll-contain border border-[var(--line)] bg-[var(--surface-elevated)] text-[var(--ink)] shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-5 border-b border-[var(--line)] p-5 sm:p-8">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--line)] p-5 sm:gap-5 sm:p-8">
           <div className="min-w-0">
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--muted)]">
               W-STYLE / FIT GUIDE
@@ -148,7 +148,7 @@ export function SizeGuideModal({
         </div>
 
         {/* Measuring Instructions */}
-        <div className="px-5 sm:px-8">
+        <div className="min-w-0 px-5 sm:px-8">
           <div className="flex items-center justify-between border-b border-[var(--line)] py-4">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
               How to Measure
@@ -163,13 +163,13 @@ export function SizeGuideModal({
             {measurements.map((measurement) => (
               <div
                 key={measurement.number}
-                className="flex gap-5 py-6"
+                className="flex gap-4 py-5 sm:gap-5 sm:py-6"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[var(--line)] text-[11px] font-semibold tabular-nums text-[var(--muted)]">
                   {measurement.number}
                 </span>
 
-                <div className="pt-1">
+                <div className="min-w-0 flex-1 pt-1">
                   <h3 className="text-sm font-semibold uppercase tracking-[0.12em]">
                     {measurement.title}
                   </h3>
@@ -204,7 +204,7 @@ export function SizeGuideModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-[var(--line)] p-5 sm:px-8 sm:py-6">
+        <div className="shrink-0 border-t border-[var(--line)] p-4 sm:px-8 sm:py-6">
           <button
             type="button"
             onClick={onClose}
