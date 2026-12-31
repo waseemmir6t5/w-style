@@ -79,7 +79,7 @@ export default function ForgotPasswordPage() {
     <div className="container-store py-16 max-w-md">
       <div className="border border-[#e5e5e0] bg-white p-8">
         <p className="text-xs uppercase tracking-widest text-[#5b6168]">Account Recovery</p>
-        <h1 className="mt-2 text-2xl font-semibold text-[#14213d]">Forgot Password</h1>
+        <h1 className="mt-2 text-2xl font-semibold text-[#123c32]">Forgot Password</h1>
 
         {error && (
           <div className="mt-4 border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
 
         {step === "email" && (
           <form onSubmit={handleRequestOtp} className="mt-6 space-y-4">
-            <label className="block text-sm font-medium text-[#14213d]">
+            <label className="block text-sm font-medium text-[#123c32]">
               Email Address
               <input
                 type="email"
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
             </label>
             <button
               disabled={loading}
-              className="w-full bg-[#14213d] py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              className="w-full bg-[#123c32] py-2.5 text-sm font-medium text-white disabled:opacity-60"
             >
               {loading ? "Sending OTP..." : "Send Email OTP"}
             </button>
@@ -116,7 +116,7 @@ export default function ForgotPasswordPage() {
                 Local dev OTP: <strong>{devOtp}</strong>
               </p>
             )}
-            <label className="block text-sm font-medium text-[#14213d]">
+            <label className="block text-sm font-medium text-[#123c32]">
               6-Digit Email OTP
               <input
                 type="text"
@@ -131,7 +131,7 @@ export default function ForgotPasswordPage() {
             </label>
             <button
               disabled={loading}
-              className="w-full bg-[#14213d] py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              className="w-full bg-[#123c32] py-2.5 text-sm font-medium text-white disabled:opacity-60"
             >
               {loading ? "Verifying..." : "Verify OTP"}
             </button>
@@ -140,7 +140,7 @@ export default function ForgotPasswordPage() {
 
         {step === "password" && (
           <form onSubmit={handleResetPassword} className="mt-6 space-y-4">
-            <label className="block text-sm font-medium text-[#14213d]">
+            <label className="block text-sm font-medium text-[#123c32]">
               New Password (min 8 chars)
               <input
                 type="password"
@@ -153,7 +153,7 @@ export default function ForgotPasswordPage() {
             </label>
             <button
               disabled={loading}
-              className="w-full bg-[#14213d] py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              className="w-full bg-[#123c32] py-2.5 text-sm font-medium text-white disabled:opacity-60"
             >
               {loading ? "Updating..." : "Reset Password"}
             </button>
@@ -162,10 +162,10 @@ export default function ForgotPasswordPage() {
 
         {step === "done" && (
           <div className="mt-6 space-y-4">
-            <p className="text-sm text-[#14213d]">Password reset complete. You can now sign in.</p>
+            <p className="text-sm text-[#123c32]">Password reset complete. You can now sign in.</p>
             <Link
               href="/login"
-              className="block w-full bg-[#14213d] py-2.5 text-center text-sm font-medium text-white"
+              className="block w-full bg-[#123c32] py-2.5 text-center text-sm font-medium text-white"
             >
               Go to Login
             </Link>

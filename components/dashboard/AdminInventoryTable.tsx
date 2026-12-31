@@ -107,7 +107,7 @@ export function AdminInventoryTable({
   return (
     <div className="space-y-10">
       {message && (
-        <div className="p-3 text-xs bg-[#f7f7f5] border border-[#14213d] text-[#14213d]">
+        <div className="p-3 text-xs bg-[#f7f7f5] border border-[#123c32] text-[#123c32]">
           {message}
         </div>
       )}

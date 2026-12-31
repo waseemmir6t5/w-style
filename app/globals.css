@@ -14,7 +14,7 @@
   --surface: #f7f7f5;
   --surface-elevated: #ffffff;
 
-  --ink: #14213d;
+  --ink: #123c32;
   --muted: #5b6168;
   --accent: #1e293b;
 
@@ -305,4 +305,15 @@ p {
   box-shadow: 0 4px 14px rgba(20, 33, 61, 0.18), inset 0 1px 1px #ffffff;
   backdrop-filter: blur(12px);
   cursor: pointer;
+}
+
+/* w-animations */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes w-rise { from { opacity: 0; translate: 0 40px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes w-zoom { from { scale: 1.12; } to { scale: 1; } }
+  section:first-of-type h1 { animation: w-rise 0.9s ease-out both; }
+  section:first-of-type img { animation: w-zoom 6s ease-out both; }
+  @supports (animation-timeline: view()) {
+    article, section h2 { animation: w-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
 }

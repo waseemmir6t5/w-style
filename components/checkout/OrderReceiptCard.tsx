@@ -43,15 +43,15 @@ export function OrderReceiptCard({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
         <div>
           <p className="text-[#5b6168]">Recipient</p>
-          <p className="font-semibold text-sm text-[#14213d] mt-0.5">{order.customer_name}</p>
+          <p className="font-semibold text-sm text-[#123c32] mt-0.5">{order.customer_name}</p>
         </div>
         <div>
           <p className="text-[#5b6168]">Destination City</p>
-          <p className="font-semibold text-sm text-[#14213d] mt-0.5">{order.city}</p>
+          <p className="font-semibold text-sm text-[#123c32] mt-0.5">{order.city}</p>
         </div>
         <div>
           <p className="text-[#5b6168]">Payment Method</p>
-          <p className="font-semibold text-sm text-[#14213d] mt-0.5">
+          <p className="font-semibold text-sm text-[#123c32] mt-0.5">
             {order.payment_method} (Pay on delivery)
           </p>
         </div>

@@ -65,7 +65,7 @@ export default function SignupPage() {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#14213d]"
+            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
           />
         </label>
 
@@ -76,7 +76,7 @@ export default function SignupPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#14213d]"
+            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
           />
         </label>
 
@@ -87,7 +87,7 @@ export default function SignupPage() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="03001234567"
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#14213d]"
+            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
           />
         </label>
 
@@ -99,7 +99,7 @@ export default function SignupPage() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#14213d]"
+            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#123c32]"
           />
         </label>
 
@@ -109,7 +109,7 @@ export default function SignupPage() {
 
         <p className="text-xs text-[#5b6168] text-center">
           Already registered?{" "}
-          <Link href="/login" className="text-[#14213d] font-semibold underline">
+          <Link href="/login" className="text-[#123c32] font-semibold underline">
             Sign in
           </Link>
         </p>

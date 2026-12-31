@@ -15,7 +15,7 @@ function Drop({ label, name, value, options, right }: { label: string; name: str
       <div className={"absolute top-full z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-[#e3e3e3] bg-white p-2 shadow-xl sm:w-64 " + (right ? "right-0" : "left-0")}>
         {options.map(([v, text]) => (
           <label key={v} className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-[#f4f4f4]">
-            <input type="radio" name={name} value={v} defaultChecked={v === value} className="h-4 w-4 accent-[#14213d]" />
+            <input type="radio" name={name} value={v} defaultChecked={v === value} className="h-4 w-4 accent-[#123c32]" />
             {text}
           </label>
         ))}
@@ -42,9 +42,9 @@ export function FilterBar(props: {
       }}
       className="space-y-3"
     >
-      <div className="flex overflow-hidden rounded-lg border-2 border-[#14213d]">
+      <div className="flex overflow-hidden rounded-lg border-2 border-[#123c32]">
         <input name="q" defaultValue={v.q} placeholder="Search shirts, jeans, shoes..." aria-label="Search" className="min-w-0 flex-1 px-4 py-3 text-sm outline-none" />
-        <button type="submit" className="bg-[#14213d] px-6 text-xs font-bold uppercase text-white">Search</button>
+        <button type="submit" className="bg-[#123c32] px-6 text-xs font-bold uppercase text-white">Search</button>
       </div>
 
       <div className="relative flex flex-wrap items-center gap-1 border-y border-[#e3e3e3] py-2">

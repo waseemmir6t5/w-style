@@ -30,15 +30,15 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="bg-white text-[#14213d]">
+    <div className="bg-white text-[#123c32]">
       <section className="container-store pt-4">
-        <div className="relative h-[440px] overflow-hidden rounded-3xl bg-[#f3ece2] lg:h-[560px]">
+        <div className="relative h-[440px] overflow-hidden rounded-3xl bg-[#f6f1e7] lg:h-[560px]">
           <img src={HERO || photo("shalwar-kameez")} alt="" className="h-full w-full object-cover object-top" />
           <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/50 bg-white/60 p-6 shadow-xl backdrop-blur-xl sm:bottom-10 sm:left-10 sm:right-auto sm:max-w-md">
-            <p className="text-xs font-bold uppercase tracking-widest text-[#7a1f2b]">New Season</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#b4532a]">New Season</p>
             <h1 className="mt-2 text-4xl font-black uppercase leading-none sm:text-5xl">Wear your confidence.</h1>
             <p className="mt-3 text-sm">Everyday menswear with Cash on Delivery.</p>
-            <Link href="/products" className="mt-5 inline-block rounded-full bg-[#14213d] px-8 py-3 text-xs font-bold uppercase text-white">Shop now</Link>
+            <Link href="/products" className="mt-5 inline-block rounded-full bg-[#123c32] px-8 py-3 text-xs font-bold uppercase text-white">Shop now</Link>
           </div>
         </div>
       </section>
@@ -52,7 +52,7 @@ export default async function HomePage() {
 
       <section className="container-store grid gap-4 sm:grid-cols-2">
         {banners.map((b) => (
-          <Link key={b.href} href={b.href} className="group relative block h-[420px] overflow-hidden rounded-3xl bg-[#f3ece2]">
+          <Link key={b.href} href={b.href} className="group relative block h-[420px] overflow-hidden rounded-3xl bg-[#f6f1e7]">
             <img src={b.img} alt={b.title} loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />
             <span className="absolute inset-x-6 bottom-6 rounded-2xl border border-white/50 bg-white/60 p-4 text-center backdrop-blur-xl">
               <span className="block text-2xl font-black">{b.title}</span>

@@ -83,7 +83,7 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
   const chips = Object.entries(active).filter(([k]) => k !== "sort");
 
   return (
-    <div className="container-store space-y-6 py-10 text-[#14213d]">
+    <div className="container-store space-y-6 py-10 text-[#123c32]">
       <div className="text-center">
         <h1 className="text-4xl font-black uppercase">{category?.name ?? "All Products"}</h1>
         <p className="mt-2 text-sm text-[#5b6168]">{total} products</p>
@@ -102,7 +102,7 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-2 text-xs">
           {chips.map(([k, v]) => (
-            <Link key={k} href={without(k)} className="rounded-full border border-[#14213d] px-3 py-1.5">
+            <Link key={k} href={without(k)} className="rounded-full border border-[#123c32] px-3 py-1.5">
               {k === "price" ? PRICES[v][0] : k === "sale" ? "On sale" : k === "stock" ? "In stock" : v} x
             </Link>
           ))}
@@ -120,9 +120,9 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
 
       {pages > 1 && (
         <nav aria-label="Pages" className="flex items-center justify-center gap-4 pt-6 text-sm">
-          {page > 1 && <Link href={url({ ...active, page: String(page - 1) })} className="rounded-full border border-[#14213d] px-5 py-2">Previous</Link>}
+          {page > 1 && <Link href={url({ ...active, page: String(page - 1) })} className="rounded-full border border-[#123c32] px-5 py-2">Previous</Link>}
           <span>Page {page} of {pages}</span>
-          {page < pages && <Link href={url({ ...active, page: String(page + 1) })} className="rounded-full bg-[#14213d] px-5 py-2 text-white">Next</Link>}
+          {page < pages && <Link href={url({ ...active, page: String(page + 1) })} className="rounded-full bg-[#123c32] px-5 py-2 text-white">Next</Link>}
         </nav>
       )}
     </div>
