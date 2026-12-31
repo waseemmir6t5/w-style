@@ -59,7 +59,7 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
+            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#14213d]"
           />
         </label>
 
@@ -70,7 +70,7 @@ export default function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
+            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#14213d]"
           />
         </label>
 
@@ -80,12 +80,12 @@ export default function LoginPage() {
 
         <p className="text-xs text-[#5b6168] text-center">
           New to W-Style?{" "}
-          <Link href="/signup" className="text-[#111315] font-semibold underline">
+          <Link href="/signup" className="text-[#14213d] font-semibold underline">
             Create an account
           </Link>
         </p>
               <div className="mt-3 text-right">
-          <Link href="/forgot-password" className="text-xs font-medium text-[#5b6168] underline hover:text-[#111315]">
+          <Link href="/forgot-password" className="text-xs font-medium text-[#5b6168] underline hover:text-[#14213d]">
             Forgot password?
           </Link>
         </div>

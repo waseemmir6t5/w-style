@@ -107,10 +107,10 @@ const inputClass =
 const labelClass = "block space-y-1.5 text-xs font-semibold text-[#45494d]";
 
 const buttonPrimary =
-  "bg-[#111315] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
+  "bg-[#14213d] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
 
 const buttonSecondary =
-  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold transition hover:border-[#111315] disabled:opacity-50";
+  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold transition hover:border-[#14213d] disabled:opacity-50";
 
 function formatPKR(value: number) {
   return `PKR ${Number(value || 0).toLocaleString("en-PK")}`;
@@ -185,7 +185,7 @@ function Toggle({
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-5 w-5 accent-[#111315]"
+        className="h-5 w-5 accent-[#14213d]"
       />
     </label>
   );
@@ -514,7 +514,7 @@ export function PromotionShippingManager() {
 
   return (
     <div className="space-y-7">
-      <div className="relative overflow-hidden bg-[#111315] p-6 text-white sm:p-8">
+      <div className="relative overflow-hidden bg-[#14213d] p-6 text-white sm:p-8">
         <div className="relative z-10 max-w-2xl space-y-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/60">
             W-STYLE / COMMERCE CONTROL
@@ -567,7 +567,7 @@ export function PromotionShippingManager() {
             onClick={() => setActiveTab(tab.id)}
             className={`min-w-fit border-b-2 px-4 py-3 text-left transition ${
               activeTab === tab.id
-                ? "border-[#111315] text-[#111315]"
+                ? "border-[#14213d] text-[#14213d]"
                 : "border-transparent text-[#858a8e] hover:text-[#222]"
             }`}
           >

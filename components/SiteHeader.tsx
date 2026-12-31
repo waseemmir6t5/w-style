@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { useCart } from "./CartProvider";
 import { BagIcon, SearchIcon, UserIcon } from "./Icons";
 import { CartDrawer } from "./CartDrawer";
 import { SearchDrawer } from "./SearchDrawer";
+import { CategoryBar } from "./CategoryBar";
 import type { SessionUser } from "@/types/store";
 
 const navigation = [
@@ -162,7 +163,7 @@ export function SiteHeader() {
           {/* DESKTOP NAVIGATION */}
           <nav
             aria-label="Main navigation"
-            className="hidden h-full items-center gap-5 lg:flex xl:gap-7"
+            className="hidden"
           >
             {navigation.map((item) => {
               const active = isActive(item.href);
@@ -334,6 +335,7 @@ export function SiteHeader() {
             })}
           </nav>
         </div>
+        <CategoryBar />
       </header>
 
       {/* EXISTING SHOPPING DRAWERS */}

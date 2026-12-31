@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -46,15 +46,15 @@ type ImageDraft = {
 };
 
 const inputClass =
-  "w-full border border-[#deded8] bg-white px-3 py-2.5 text-sm text-[#17191b] outline-none transition focus:border-[#111315]";
+  "w-full border border-[#deded8] bg-white px-3 py-2.5 text-sm text-[#17191b] outline-none transition focus:border-[#14213d]";
 
 const labelClass = "block space-y-1.5 text-xs font-semibold text-[#45494d]";
 
 const buttonPrimary =
-  "bg-[#111315] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
+  "bg-[#14213d] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#33383c] disabled:cursor-not-allowed disabled:opacity-50";
 
 const buttonSecondary =
-  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold text-[#25282b] transition hover:border-[#111315] disabled:opacity-50";
+  "border border-[#d9d9d2] bg-white px-3 py-2 text-xs font-semibold text-[#25282b] transition hover:border-[#14213d] disabled:opacity-50";
 
 const emptyVariant = (): ProductVariant => ({
   sku: "",
@@ -378,7 +378,7 @@ export function AdminProductManager() {
 
   return (
     <section className="space-y-6">
-      <div className="overflow-hidden bg-[#111315] text-white">
+      <div className="overflow-hidden bg-[#14213d] text-white">
         <div className="flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-end sm:p-8">
           <div className="space-y-2">
             <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#aeb3b6]">
@@ -400,7 +400,7 @@ export function AdminProductManager() {
               setMessage("");
               setFormOpen((current) => !current);
             }}
-            className="shrink-0 bg-white px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#111315] transition hover:bg-[#e9e9e5]"
+            className="shrink-0 bg-white px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#14213d] transition hover:bg-[#e9e9e5]"
           >
             {formOpen ? "Close Product Form" : "+ Add New Product"}
           </button>
@@ -650,7 +650,7 @@ export function AdminProductManager() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/avif"
                 multiple
-                className="mx-auto mt-4 block max-w-full text-xs text-[#555b5f] file:mr-3 file:border-0 file:bg-[#111315] file:px-4 file:py-2.5 file:text-xs file:font-bold file:text-white"
+                className="mx-auto mt-4 block max-w-full text-xs text-[#555b5f] file:mr-3 file:border-0 file:bg-[#14213d] file:px-4 file:py-2.5 file:text-xs file:font-bold file:text-white"
                 onChange={(event) => void uploadImages(event.target.files)}
                 disabled={uploading}
               />
@@ -686,7 +686,7 @@ export function AdminProductManager() {
                           className="h-full w-full object-cover"
                         />
                         {index === 0 && (
-                          <span className="absolute left-2 top-2 bg-[#111315] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white">
+                          <span className="absolute left-2 top-2 bg-[#14213d] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white">
                             Main Image
                           </span>
                         )}
@@ -876,7 +876,7 @@ export function AdminProductManager() {
                   onChange={(event) =>
                     updateForm("is_active", event.target.checked)
                   }
-                  className="h-5 w-5 accent-[#111315]"
+                  className="h-5 w-5 accent-[#14213d]"
                 />
               </label>
 
@@ -895,7 +895,7 @@ export function AdminProductManager() {
                   onChange={(event) =>
                     updateForm("is_featured", event.target.checked)
                   }
-                  className="h-5 w-5 accent-[#111315]"
+                  className="h-5 w-5 accent-[#14213d]"
                 />
               </label>
             </div>

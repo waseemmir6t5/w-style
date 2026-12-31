@@ -100,7 +100,7 @@ export default function TrackOrderPage() {
           value={orderNumber}
           onChange={(e) => setOrderNumber(e.target.value)}
           placeholder="WS-123456"
-          className="flex-1 border border-[#e5e5e0] px-4 py-2.5 text-sm uppercase outline-none focus:border-[#111315]"
+          className="flex-1 border border-[#e5e5e0] px-4 py-2.5 text-sm uppercase outline-none focus:border-[#14213d]"
         />
         <button type="submit" disabled={loading} className="btn-primary px-6">
           {loading ? "Checking..." : "Track"}
