@@ -338,12 +338,12 @@ export default function SignupPage() {
             Log in
           </Link>
         </p>
-        <Link
-          href="/admin-preview"
+        <button type="button" disabled style={{ opacity: 0.5, cursor: "not-allowed" }}
+          
           className="mt-4 flex min-h-11 items-center justify-center border border-[var(--line)] text-xs font-semibold text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
         >
-          Open Admin Dashboard Preview (Demo)
-        </Link>
+          Admin Dashboard
+        </button>
       </div>
     </main>
   );

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -179,12 +179,12 @@ export default function LoginPage() {
               Create your W-Style account
             </Link>
 
-            <Link
-              href="/admin-preview"
+            <button type="button" disabled style={{ opacity: 0.5, cursor: "not-allowed" }}
+              
               className="mt-4 flex min-h-11 w-full items-center justify-center border border-[var(--line)] text-xs font-semibold text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
-              Open Admin Dashboard Preview (Demo)
-            </Link>
+              Admin Dashboard
+            </button>
 
             <div className="mt-8 flex items-center justify-center gap-2 text-[#777168]">
               <ShieldCheck size={16} />
