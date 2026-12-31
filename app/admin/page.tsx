@@ -9,6 +9,7 @@ import {
   type AdminVariantRow,
 } from "@/components/dashboard/AdminInventoryTable";
 import { PromotionShippingManager } from "@/components/dashboard/PromotionShippingManager";
+import { AdminProductManager } from "@/components/dashboard/AdminProductManager";
 
 export default async function AdminPage() {
   const user = await getSessionUser();
@@ -59,6 +60,8 @@ export default async function AdminPage() {
 
       <PromotionShippingManager />
 
+      <AdminProductManager />
+
       <AdminInventoryTable
         initialOrders={ordersRes.rows}
         initialVariants={variantsRes.rows}
@@ -66,3 +69,5 @@ export default async function AdminPage() {
     </div>
   );
 }
+
+

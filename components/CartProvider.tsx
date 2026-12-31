@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import React, {
@@ -15,8 +15,14 @@ const STORAGE_KEY = "ws_cart_v1";
 
 export const FREE_SHIPPING_PKR = 6000;
 export const SHIPPING_FEE_PKR = 250;
+interface ShippingSettings {
+  free_shipping_enabled: boolean;
+  free_shipping_threshold_pkr: number;
+  flat_shipping_fee_pkr: number;
+}
 
 interface CartContextValue {
+  hydrated: boolean;
   items: CartItem[];
   isCartOpen: boolean;
   isSearchOpen: boolean;
@@ -35,6 +41,7 @@ interface CartContextValue {
   subtotalPkr: number;
   shippingPkr: number;
   totalPkr: number;
+  amountForFreeShipping: number;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -82,6 +89,54 @@ export function CartProvider({
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [shippingSettings, setShippingSettings] =
+    useState<ShippingSettings>({
+      free_shipping_enabled: true,
+      free_shipping_threshold_pkr: FREE_SHIPPING_PKR,
+      flat_shipping_fee_pkr: SHIPPING_FEE_PKR,
+    });
+
+  /* Load owner-controlled shipping settings. */
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadShippingSettings() {
+      try {
+        const response = await fetch("/api/shipping", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) return;
+
+        const payload = await response.json();
+        const settings = payload?.settings;
+
+        if (
+          !cancelled &&
+          payload?.ok === true &&
+          typeof settings?.free_shipping_enabled === "boolean" &&
+          Number.isFinite(settings?.free_shipping_threshold_pkr) &&
+          settings.free_shipping_threshold_pkr >= 0 &&
+          Number.isFinite(settings?.flat_shipping_fee_pkr) &&
+          settings.flat_shipping_fee_pkr >= 0
+        ) {
+          setShippingSettings({
+            free_shipping_enabled: settings.free_shipping_enabled,
+            free_shipping_threshold_pkr: settings.free_shipping_threshold_pkr,
+            flat_shipping_fee_pkr: settings.flat_shipping_fee_pkr,
+          });
+        }
+      } catch {
+        // Keep fallback shipping settings if the request fails.
+      }
+    }
+
+    void loadShippingSettings();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   /* Restore cart from local storage. */
   useEffect(() => {
@@ -225,18 +280,20 @@ export function CartProvider({
       0
     );
 
+    const qualifiesForFreeShipping =
+      shippingSettings.free_shipping_enabled &&
+      subtotalPkr >= shippingSettings.free_shipping_threshold_pkr;
+
     const shippingPkr =
-      subtotalPkr === 0 ||
-      subtotalPkr >= FREE_SHIPPING_PKR
+      subtotalPkr === 0 || qualifiesForFreeShipping
         ? 0
-        : SHIPPING_FEE_PKR;
+        : shippingSettings.flat_shipping_fee_pkr;
 
     const totalPkr = subtotalPkr + shippingPkr;
 
-    const amountForFreeShipping = Math.max(
-      0,
-      FREE_SHIPPING_PKR - subtotalPkr
-    );
+    const amountForFreeShipping = shippingSettings.free_shipping_enabled
+      ? Math.max(0, shippingSettings.free_shipping_threshold_pkr - subtotalPkr)
+      : 0;
 
     return {
       itemCount,
@@ -245,11 +302,12 @@ export function CartProvider({
       totalPkr,
       amountForFreeShipping,
     };
-  }, [items]);
+  }, [items, shippingSettings]);
 
   return (
     <CartContext.Provider
       value={{
+        hydrated,
         items,
 
         isCartOpen,
@@ -270,6 +328,7 @@ export function CartProvider({
         subtotalPkr: computed.subtotalPkr,
         shippingPkr: computed.shippingPkr,
         totalPkr: computed.totalPkr,
+        amountForFreeShipping: computed.amountForFreeShipping,
       }}
     >
       {children}
@@ -288,3 +347,5 @@ export function useCart() {
 
   return context;
 }
+
+

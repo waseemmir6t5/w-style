@@ -1,4 +1,4 @@
-import crypto from "crypto";
+﻿import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { pool } from "@/lib/db";
@@ -18,11 +18,10 @@ const createOrderSchema = z.object({
         quantity: z.number().int().positive().max(25),
       })
     )
-    .min(1),
+    .min(1)
+    .max(50),
 });
 
-const FREE_SHIPPING_THRESHOLD_PKR = 6000;
-const SHIPPING_FEE_PKR = 250;
 
 export async function GET() {
   const user = await getSessionUser();
@@ -62,13 +61,40 @@ export async function POST(req: NextRequest) {
 
   const sessionUser = await getSessionUser();
   const client = await pool.connect();
+  let transactionStarted = false;
 
   try {
     await client.query("BEGIN");
+    transactionStarted = true;
+
+    const shippingSettingsRes = await client.query<{
+      free_shipping_enabled: boolean;
+      free_shipping_threshold_pkr: number;
+      flat_shipping_fee_pkr: number;
+    }>(
+      `SELECT free_shipping_enabled, free_shipping_threshold_pkr, flat_shipping_fee_pkr
+       FROM shipping_settings WHERE id = 1 LIMIT 1`
+    );
+
+    const shippingSettings = shippingSettingsRes.rows[0];
+
+    if (!shippingSettings) {
+      throw new Error("Shipping settings are not configured.");
+    }
 
     const mergedQty = new Map<number, number>();
     for (const item of parsed.data.items) {
       mergedQty.set(item.variant_id, (mergedQty.get(item.variant_id) || 0) + item.quantity);
+    }
+
+    for (const qty of mergedQty.values()) {
+      if (qty > 25) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { ok: false, error: "Maximum 25 units allowed per product variant." },
+          { status: 400 }
+        );
+      }
     }
 
     const resolvedItems: Array<{
@@ -135,10 +161,16 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const shippingPkr = subtotalPkr >= FREE_SHIPPING_THRESHOLD_PKR ? 0 : SHIPPING_FEE_PKR;
+    const qualifiesForFreeShipping =
+      shippingSettings.free_shipping_enabled &&
+      subtotalPkr >= shippingSettings.free_shipping_threshold_pkr;
+
+    const shippingPkr = qualifiesForFreeShipping
+      ? 0
+      : shippingSettings.flat_shipping_fee_pkr;
     const totalPkr = subtotalPkr + shippingPkr;
-    const suffix = crypto.randomInt(100000, 999999);
-    const orderNumber = `WS-${suffix}`;
+    const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const orderNumber = `WS-${Date.now().toString(36).toUpperCase()}-${suffix}`;
 
     const orderRes = await client.query<{
       id: number;
@@ -199,16 +231,26 @@ export async function POST(req: NextRequest) {
     }
 
     await client.query("COMMIT");
+    transactionStarted = false;
 
     return NextResponse.json(
       { ok: true, order, items: resolvedItems },
       { status: 201 }
     );
   } catch (err) {
-    await client.query("ROLLBACK");
+    if (transactionStarted) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Order rollback failed:", rollbackError);
+      }
+    }
+
     console.error("Order creation failed:", err);
     return NextResponse.json({ ok: false, error: "Could not place COD order." }, { status: 500 });
   } finally {
     client.release();
   }
 }
+
+

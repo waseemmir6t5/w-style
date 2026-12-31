@@ -1,13 +1,14 @@
 ﻿
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import type { Product, ProductImage, ProductVariant } from "@/types/store";
 import { ProductGallery } from "@/components/ProductGallery";
 import { VariantSelector } from "@/components/VariantSelector";
 import { ProductAccordion } from "@/components/ProductAccordion";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
+import { useCart } from "@/components/CartProvider";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -26,6 +27,18 @@ export function ProductDetailClient({
     () => images[0]?.url || product.image_url
   );
 
+  const [selectedVariant, setSelectedVariant] =
+    useState<ProductVariant | null>(
+      () =>
+        variants.find((variant) => variant.stock_qty > 0) ??
+        variants[0] ??
+        null
+    );
+
+  const [selectedQuantity, setSelectedQuantity] = useState(1);
+
+  const { addItem } = useCart();
+
   const hasDiscount =
     product.compare_at_pkr !== null &&
     product.compare_at_pkr > product.price_pkr;
@@ -41,8 +54,46 @@ export function ProductDetailClient({
   const formatPrice = (price: number) =>
     `PKR ${price.toLocaleString("en-PK")}`;
 
+  const handleSelectionChange = useCallback(
+    (variant: ProductVariant | null, quantity: number) => {
+      setSelectedVariant(variant);
+      setSelectedQuantity(quantity);
+    },
+    []
+  );
+
+  const handleStickyAdd = () => {
+    if (
+      !selectedVariant ||
+      selectedVariant.stock_qty <= 0 ||
+      selectedQuantity > selectedVariant.stock_qty
+    ) {
+      return;
+    }
+
+    addItem(
+      {
+        variant_id: selectedVariant.id,
+        product_id: product.id,
+        slug: product.slug,
+        title: product.title,
+        sku: selectedVariant.sku,
+        size: selectedVariant.size,
+        color: selectedVariant.color,
+        price_pkr: product.price_pkr,
+        image_url: selectedImageUrl || product.image_url,
+        max_stock: selectedVariant.stock_qty,
+      },
+      selectedQuantity
+    );
+  };
+
+  const isAvailable = Boolean(
+    selectedVariant && selectedVariant.stock_qty > 0
+  );
+
   return (
-    <main className="container-store py-7 sm:py-10">
+    <main className="container-store py-7 pb-28 sm:py-10 sm:pb-28 lg:pb-10">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
@@ -171,6 +222,7 @@ export function ProductDetailClient({
                 product={product}
                 variants={variants}
                 selectedImageUrl={selectedImageUrl}
+                onSelectionChange={handleSelectionChange}
               />
             </div>
 
@@ -210,6 +262,32 @@ export function ProductDetailClient({
               <ProductAccordion product={product} />
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Mobile Sticky Add to Bag */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface-elevated)]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-lg lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">
+              {selectedVariant
+                ? `${selectedVariant.color} / ${selectedVariant.size}`
+                : "Select a variant"}
+            </p>
+
+            <p className="mt-1 truncate text-sm font-bold text-[var(--ink)]">
+              {formatPrice(product.price_pkr * selectedQuantity)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleStickyAdd}
+            disabled={!isAvailable}
+            className="btn-primary min-h-12 flex-1 px-4 text-[11px] font-semibold uppercase tracking-[0.1em] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {isAvailable ? "Add to Bag" : "Sold Out"}
+          </button>
         </div>
       </div>
 

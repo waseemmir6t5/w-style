@@ -248,7 +248,7 @@ export function PromotionShippingManager() {
         "/api/admin/coupons",
         "/api/admin/shipping",
         "/api/admin/storefront-promo",
-        "/api/categories",
+        "/api/admin/categories",
         "/api/products",
       ];
 
@@ -908,3 +908,4 @@ export function PromotionShippingManager() {
     </div>
   );
 }
+

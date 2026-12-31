@@ -1,25 +1,181 @@
+﻿
 "use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/CartProvider";
-import { OrderReceiptCard, type ReceiptItem, type ReceiptOrder } from "./OrderReceiptCard";
+import {
+  OrderReceiptCard,
+  type ReceiptItem,
+  type ReceiptOrder,
+} from "./OrderReceiptCard";
 
 const PAKISTAN_CITIES = [
-  "Lahore",
-  "Islamabad",
-  "Rawalpindi",
-  "Karachi",
+  // Punjab
+  "Ahmedpur East",
+  "Ahmadpur Sial",
+  "Arifwala",
+  "Attock",
+  "Bahawalnagar",
+  "Bahawalpur",
+  "Bhakkar",
+  "Bhalwal",
+  "Burewala",
+  "Chakwal",
+  "Chichawatni",
+  "Chiniot",
+  "Chishtian",
+  "Daska",
+  "Dera Ghazi Khan",
   "Faisalabad",
-  "Multan",
-  "Peshawar",
-  "Sialkot",
+  "Fateh Jang",
+  "Gojra",
   "Gujranwala",
+  "Gujrat",
+  "Hafizabad",
+  "Haroonabad",
+  "Jampur",
+  "Jaranwala",
+  "Jhang",
+  "Jhelum",
+  "Kabirwala",
+  "Kamalia",
+  "Kamoke",
+  "Kasur",
+  "Khanewal",
+  "Kharian",
+  "Khushab",
+  "Kot Addu",
+  "Lahore",
+  "Layyah",
+  "Lodhran",
+  "Mandi Bahauddin",
+  "Mian Channu",
+  "Mianwali",
+  "Multan",
+  "Murree",
+  "Muzaffargarh",
+  "Nankana Sahib",
+  "Narowal",
+  "Okara",
+  "Pakpattan",
+  "Pattoki",
+  "Rahim Yar Khan",
+  "Raiwind",
+  "Rawalpindi",
+  "Sadiqabad",
+  "Sahiwal",
+  "Samundri",
+  "Sargodha",
+  "Shakargarh",
+  "Sheikhupura",
+  "Shujabad",
+  "Sialkot",
+  "Talagang",
+  "Taxila",
+  "Toba Tek Singh",
+  "Vehari",
+  "Wah Cantt",
+  "Wazirabad",
+
+  // Sindh
+  "Badin",
+  "Dadu",
+  "Ghotki",
+  "Hyderabad",
+  "Jacobabad",
+  "Jamshoro",
+  "Karachi",
+  "Kashmore",
+  "Khairpur",
+  "Kotri",
+  "Larkana",
+  "Matiari",
+  "Mirpur Khas",
+  "Nawabshah",
+  "Sanghar",
+  "Shikarpur",
+  "Sukkur",
+  "Tando Adam",
+  "Tando Allahyar",
+  "Thatta",
+  "Umerkot",
+
+  // Khyber Pakhtunkhwa
+  "Abbottabad",
+  "Bannu",
+  "Battagram",
+  "Charsadda",
+  "Chitral",
+  "Dera Ismail Khan",
+  "Haripur",
+  "Karak",
+  "Kohat",
+  "Lakki Marwat",
+  "Mansehra",
+  "Mardan",
+  "Mingora",
+  "Nowshera",
+  "Peshawar",
+  "Swabi",
+  "Swat",
+  "Tank",
+  "Timergara",
+
+  // Balochistan
+  "Chaman",
+  "Gwadar",
+  "Hub",
+  "Khuzdar",
+  "Kalat",
+  "Loralai",
+  "Mastung",
+  "Nushki",
+  "Panjgur",
+  "Pishin",
+  "Quetta",
+  "Sibi",
+  "Turbat",
+  "Zhob",
+
+  // Islamabad
+  "Islamabad",
+
+  // Azad Jammu & Kashmir
+  "Bagh",
+  "Bhimber",
+  "Kotli",
+  "Mirpur",
   "Muzaffarabad",
-];
+  "CHellah Bandi",
+  "Pallandri",
+  "Rawalakot",
+
+  // Gilgit-Baltistan
+  "Astore",
+  "Chilas",
+  "Gilgit",
+  "Gahkuch",
+  "Hunza",
+  "Khaplu",
+  "Shigar",
+  "Skardu",
+].sort((a, b) => a.localeCompare(b));
+
+const inputClass =
+  "w-full min-w-0 border border-[#e5e5e0] bg-white px-3 py-3 text-sm text-[#111315] outline-none transition focus:border-[#111315] focus:ring-2 focus:ring-[#111315]/10 disabled:cursor-not-allowed disabled:opacity-60";
+
+const labelClass = "block space-y-2 text-xs font-semibold text-[#292d32]";
 
 export function CodCheckoutForm() {
-  const { items, subtotalPkr, shippingPkr, totalPkr, clearCart } = useCart();
+  const {
+    items,
+    subtotalPkr,
+    shippingPkr,
+    totalPkr,
+    amountForFreeShipping,
+    clearCart,
+  } = useCart();
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -30,74 +186,155 @@ export function CodCheckoutForm() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<{ order: ReceiptOrder; items: ReceiptItem[] } | null>(null);
+
+  const [receipt, setReceipt] = useState<{
+    order: ReceiptOrder;
+    items: ReceiptItem[];
+  } | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data?.ok || !data.user) return;
+    let cancelled = false;
+
+    async function loadCustomerDetails() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (cancelled || !data?.ok || !data.user) return;
+
         setCustomerName((prev) => prev || data.user.name || "");
         setEmail((prev) => prev || data.user.email || "");
         setPhone((prev) => prev || data.user.phone || "");
-      })
-      .catch(() => {});
+      } catch {
+        // Guest checkout remains available.
+      }
+    }
+
+    loadCustomerDetails();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (receipt) {
     return (
-      <div className="max-w-2xl mx-auto space-y-6">
-        <OrderReceiptCard order={receipt.order} items={receipt.items} />
+      <div className="mx-auto max-w-2xl space-y-6">
+        <OrderReceiptCard
+          order={receipt.order}
+          items={receipt.items}
+        />
       </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="max-w-lg mx-auto py-16 text-center space-y-4 border border-[#e5e5e0] bg-[#f7f7f5] p-8">
-        <h2 className="text-xl font-bold">Your bag is empty</h2>
-        <p className="text-sm text-[#5b6168]">
-          Add a shalwar kameez, shirt, or trouser variant before placing a Cash on Delivery order.
+      <div className="mx-auto max-w-lg space-y-4 border border-[#e5e5e0] bg-[#f7f7f5] p-8 py-16 text-center">
+        <h2 className="text-xl font-bold text-[#111315]">
+          Your bag is empty
+        </h2>
+
+        <p className="text-sm leading-6 text-[#5b6168]">
+          Add your favourite menswear products to your bag before
+          placing a Cash on Delivery order.
         </p>
-        <Link href="/collections/shalwar-kameez" className="btn-primary">
+
+        <Link
+          href="/collections/shalwar-kameez"
+          className="btn-primary inline-flex items-center justify-center"
+        >
           Browse Menswear
         </Link>
       </div>
     );
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     if (submitting) return;
+
     setError(null);
+
+    const cleanName = customerName.trim();
+    const cleanPhone = phone.trim();
+    const cleanEmail = email.trim();
+    const cleanCity = city.trim();
+    const cleanAddress = address.trim();
+    const cleanNotes = notes.trim();
+
+    if (cleanName.length < 2 || cleanName.length > 140) {
+      setError("Please enter a valid full name.");
+      return;
+    }
+
+    if (cleanPhone.length < 7 || cleanPhone.length > 30) {
+      setError("Please enter a valid mobile number.");
+      return;
+    }
+
+    if (cleanEmail && cleanEmail.length > 254) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (cleanCity.length < 2 || cleanCity.length > 100) {
+      setError("Please enter a valid city or town.");
+      return;
+    }
+
+    if (cleanAddress.length < 6 || cleanAddress.length > 500) {
+      setError("Please enter a complete delivery address.");
+      return;
+    }
+
+    if (cleanNotes.length > 500) {
+      setError("Delivery notes cannot exceed 500 characters.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          customer_name: customerName.trim(),
-          phone: phone.trim(),
-          email: email.trim(),
-          city: city.trim(),
-          address: address.trim(),
-          notes: notes.trim(),
-          items: items.map((i) => ({
-            variant_id: i.variant_id,
-            quantity: i.quantity,
+          customer_name: cleanName,
+          phone: cleanPhone,
+          email: cleanEmail,
+          city: cleanCity,
+          address: cleanAddress,
+          notes: cleanNotes,
+          items: items.map((item) => ({
+            variant_id: item.variant_id,
+            quantity: item.quantity,
           })),
         }),
       });
 
       const data = await res.json();
+
       if (!res.ok || !data?.ok) {
-        setError(data?.error || "Could not place your COD order. Please check your details.");
+        setError(
+          data?.error ||
+            "Could not place your COD order. Please check your details and try again."
+        );
         return;
       }
 
-      const normalizedItems: ReceiptItem[] = (data.items || []).map(
-        (it: {
+      const normalizedItems: ReceiptItem[] = (
+        Array.isArray(data.items) ? data.items : []
+      ).map(
+        (item: {
           title?: string;
           title_snapshot?: string;
           sku?: string;
@@ -109,153 +346,363 @@ export function CodCheckoutForm() {
           quantity: number;
           unit_price_pkr: number;
         }) => ({
-          title: it.title ?? it.title_snapshot ?? "Item",
-          sku: it.sku ?? it.sku_snapshot ?? "",
-          size: it.size ?? it.size_snapshot ?? "",
-          color: it.color ?? it.color_snapshot ?? "",
-          quantity: it.quantity,
-          unit_price_pkr: it.unit_price_pkr,
+          title: item.title ?? item.title_snapshot ?? "Item",
+          sku: item.sku ?? item.sku_snapshot ?? "",
+          size: item.size ?? item.size_snapshot ?? "",
+          color: item.color ?? item.color_snapshot ?? "",
+          quantity: item.quantity,
+          unit_price_pkr: item.unit_price_pkr,
         })
       );
 
-      setReceipt({ order: data.order, items: normalizedItems });
+      setReceipt({
+        order: data.order,
+        items: normalizedItems,
+      });
+
       clearCart();
     } catch {
-      setError("Network error while submitting order. Your bag is preserved.");
+      setError(
+        "Network error while submitting your order. Your bag has been preserved. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
+  const progressPercentage =
+    amountForFreeShipping > 0
+      ? Math.min(
+          100,
+          (subtotalPkr /
+            (subtotalPkr + amountForFreeShipping)) *
+            100
+        )
+      : 100;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-5 border border-[#e5e5e0] p-6">
-        <div className="border-b border-[#e5e5e0] pb-3">
-          <h2 className="text-lg font-bold">Delivery Details (Cash on Delivery)</h2>
-          <p className="text-xs text-[#5b6168] mt-0.5">
-            Rider confirmation call may be placed before dispatch.
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      {/* DELIVERY FORM */}
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6 border border-[#e5e5e0] bg-white p-5 sm:p-7 lg:col-span-7"
+      >
+        <div className="space-y-2 border-b border-[#e5e5e0] pb-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#777]">
+            Secure Checkout
+          </p>
+
+          <h2 className="text-xl font-bold tracking-tight text-[#111315] sm:text-2xl">
+            Delivery Details
+          </h2>
+
+          <p className="text-xs leading-5 text-[#5b6168]">
+            Complete your details below to place your Cash on Delivery order.
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="p-3 text-xs bg-red-50 border border-red-200 text-red-800">
+          <div
+            role="alert"
+            aria-live="polite"
+            className="border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          >
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-1 text-xs font-medium">
+        <div className="space-y-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#111315]">
+            Contact Information
+          </h3>
+
+          <label className={labelClass}>
             <span>Full Name *</span>
+
             <input
               type="text"
+              name="name"
               required
+              minLength={2}
+              maxLength={140}
+              autoComplete="name"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Muhammad Waseem"
-              className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
+              placeholder="Your full name"
+              className={inputClass}
             />
           </label>
-          <label className="block space-y-1 text-xs font-medium">
-            <span>Mobile Number *</span>
-            <input
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="03001234567"
-              className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
-            />
-          </label>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className={labelClass}>
+              <span>Mobile Number *</span>
+
+              <input
+                type="tel"
+                name="tel"
+                required
+                minLength={7}
+                maxLength={30}
+                autoComplete="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="03001234567"
+                className={inputClass}
+              />
+
+              <span className="text-[10px] font-normal text-[#777]">
+                Enter your active contact number.
+              </span>
+            </label>
+
+            <label className={labelClass}>
+              <span>Email Address</span>
+
+              <input
+                type="email"
+                name="email"
+                maxLength={160}
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className={inputClass}
+              />
+
+              <span className="text-[10px] font-normal text-[#777]">
+                Optional.
+              </span>
+            </label>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-1 text-xs font-medium">
-            <span>Email (for receipt sync)</span>
+        <div className="space-y-4 border-t border-[#e5e5e0] pt-5">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#111315]">
+            Shipping Address
+          </h3>
+
+          <label className={labelClass}>
+            <span>City / Town *</span>
+
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
-            />
-          </label>
-          <label className="block space-y-1 text-xs font-medium">
-            <span>City *</span>
-            <select
+              type="text"
+              name="city"
+              required
+              minLength={2}
+              maxLength={80}
+              list="pakistan-cities"
+              autoComplete="address-level2"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm bg-white outline-none focus:border-[#111315]"
-            >
-              {PAKISTAN_CITIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
+              placeholder="Search or enter your city"
+              className={inputClass}
+            />
+
+            <datalist id="pakistan-cities">
+              {PAKISTAN_CITIES.map((name) => (
+                <option key={name} value={name} />
               ))}
-            </select>
+            </datalist>
+
+            <span className="text-[10px] font-normal text-[#777]">
+              Can't find your city? Enter its name manually.
+            </span>
+          </label>
+
+          <label className={labelClass}>
+            <span>Complete Delivery Address *</span>
+
+            <textarea
+              name="street-address"
+              required
+              minLength={6}
+              maxLength={500}
+              rows={4}
+              autoComplete="street-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="House number, street, area, sector, phase and nearby landmark"
+              className={`${inputClass} resize-y`}
+            />
+
+            <span className="text-[10px] font-normal text-[#777]">
+              Include house number, area and a nearby landmark for easier delivery.
+            </span>
+          </label>
+
+          <label className={labelClass}>
+            <span>Delivery Notes (Optional)</span>
+
+            <textarea
+              name="delivery-notes"
+              rows={2}
+              maxLength={500}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Any additional delivery instructions..."
+              className={`${inputClass} resize-y`}
+            />
+
+            <span className="text-right text-[10px] font-normal text-[#777]">
+              {notes.length}/500
+            </span>
           </label>
         </div>
 
-        <label className="block space-y-1 text-xs font-medium">
-          <span>Street Address, Sector / Phase & Landmark *</span>
-          <textarea
-            required
-            rows={3}
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="House/Street, area, landmark for courier delivery"
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
-          />
-        </label>
+        <div className="border-t border-[#e5e5e0] pt-5">
+          <div className="mb-4 flex items-center gap-3 bg-[#f7f7f5] p-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#e5e5e0] bg-white">
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <path d="M2 10h20" />
+              </svg>
+            </div>
 
-        <label className="block space-y-1 text-xs font-medium">
-          <span>Delivery Notes (optional)</span>
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Call before arrival, gate code, etc."
-            className="w-full border border-[#e5e5e0] px-3 py-2.5 text-sm outline-none focus:border-[#111315]"
-          />
-        </label>
+            <div>
+              <p className="text-xs font-bold text-[#111315]">
+                Cash on Delivery
+              </p>
+              <p className="mt-1 text-[11px] text-[#5b6168]">
+                Pay the order amount when your parcel arrives.
+              </p>
+            </div>
+          </div>
 
-        <button type="submit" disabled={submitting} className="btn-primary w-full py-3">
-          {submitting ? "Verifying Stock & Placing COD Order..." : `Place COD Order — PKR ${totalPkr.toLocaleString()}`}
-        </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary flex w-full items-center justify-center gap-2 py-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Verifying Stock & Placing Order...
+              </>
+            ) : (
+              `Place COD Order â€” PKR ${totalPkr.toLocaleString()}`
+            )}
+          </button>
+
+          <p className="mt-3 text-center text-[10px] leading-5 text-[#777]">
+            Your final payable amount is confirmed by the server when your order is placed.
+          </p>
+        </div>
       </form>
 
-      <aside className="lg:col-span-5 border border-[#e5e5e0] bg-[#f7f7f5] p-6 space-y-4 h-fit">
-        <h2 className="text-sm font-bold uppercase tracking-wide">Order Summary</h2>
-        <div className="space-y-3 border-b border-[#e5e5e0] pb-4">
+      {/* ORDER SUMMARY */}
+      <aside className="h-fit space-y-5 border border-[#e5e5e0] bg-[#f7f7f5] p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+        <div className="flex items-center justify-between border-b border-[#e5e5e0] pb-4">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#111315]">
+            Order Summary
+          </h2>
+
+          <span className="text-xs text-[#777]">
+            {items.length} {items.length === 1 ? "Item" : "Items"}
+          </span>
+        </div>
+
+        {/* FREE SHIPPING PROGRESS */}
+        {amountForFreeShipping > 0 ? (
+          <div className="space-y-3 border border-[#e5e5e0] bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-bold uppercase tracking-wide">
+                Free Delivery
+              </p>
+
+              <span className="text-xs font-semibold">
+                PKR {amountForFreeShipping.toLocaleString()} left
+              </span>
+            </div>
+
+            <div
+              className="h-1.5 w-full overflow-hidden bg-[#e5e5e0]"
+              role="progressbar"
+              aria-label="Free delivery progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progressPercentage)}
+            >
+              <div
+                className="h-full bg-[#111315] transition-all duration-500"
+                style={{ width: `${progressPercentage}%` }}
+              />
+            </div>
+
+            <p className="text-xs leading-5 text-[#5b6168]">
+              Add PKR {amountForFreeShipping.toLocaleString()} more to unlock free delivery.
+            </p>
+          </div>
+        ) : shippingPkr === 0 ? (
+          <div className="border border-[#e5e5e0] bg-white p-4">
+            <p className="text-sm font-semibold text-[#111315]">
+              You've unlocked FREE delivery.
+            </p>
+          </div>
+        ) : null}
+
+        {/* PRODUCTS */}
+        <div className="space-y-4 border-b border-[#e5e5e0] pb-5">
           {items.map((item) => (
-            <div key={item.variant_id} className="flex justify-between gap-3 text-sm">
-              <div>
-                <p className="font-medium">{item.title}</p>
-                <p className="text-xs text-[#5b6168]">
-                  {item.color} · {item.size} · × {item.quantity}
+            <div
+              key={item.variant_id}
+              className="flex justify-between gap-3 text-sm"
+            >
+              <div className="min-w-0">
+                <p className="break-words font-semibold text-[#111315]">
+                  {item.title}
+                </p>
+
+                <p className="mt-1 text-xs text-[#777]">
+                  {item.color} Â· {item.size} Â· Qty: {item.quantity}
                 </p>
               </div>
-              <span className="font-medium whitespace-nowrap">
+
+              <span className="shrink-0 whitespace-nowrap font-semibold text-[#111315]">
                 PKR {(item.price_pkr * item.quantity).toLocaleString()}
               </span>
             </div>
           ))}
         </div>
 
-        <div className="space-y-2 text-sm">
+        {/* TOTALS */}
+        <div className="space-y-3 text-sm">
           <div className="flex justify-between text-xs text-[#5b6168]">
             <span>Subtotal</span>
             <span>PKR {subtotalPkr.toLocaleString()}</span>
           </div>
+
           <div className="flex justify-between text-xs text-[#5b6168]">
             <span>COD Delivery</span>
-            <span>{shippingPkr === 0 ? "FREE" : `PKR ${shippingPkr.toLocaleString()}`}</span>
+
+            <span className={shippingPkr === 0 ? "font-semibold text-green-700" : ""}>
+              {shippingPkr === 0
+                ? "FREE"
+                : `PKR ${shippingPkr.toLocaleString()}`}
+            </span>
           </div>
-          <div className="flex justify-between font-bold text-base pt-2 border-t border-[#e5e5e0]">
+
+          <div className="flex justify-between border-t border-[#e5e5e0] pt-4 text-base font-bold text-[#111315]">
             <span>Total Payable</span>
             <span>PKR {totalPkr.toLocaleString()}</span>
           </div>
+
+          <p className="text-[10px] leading-5 text-[#777]">
+            All amounts are in Pakistani Rupees (PKR).
+          </p>
         </div>
       </aside>
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import Link from "next/link";
@@ -36,7 +36,7 @@ const navigation = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { itemCount, openCart, openSearch } = useCart();
+  const { itemCount, hydrated, openCart, openSearch } = useCart();
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -223,12 +223,12 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={openCart}
-              aria-label={`Open shopping bag, ${itemCount} items`}
+              aria-label={`Open shopping bag, ${hydrated ? itemCount : 0} items`}
               className="icon-button relative text-[var(--ink)] transition-opacity hover:opacity-60"
             >
               <BagIcon className="h-5 w-5" />
 
-              {itemCount > 0 && (
+              {hydrated && itemCount > 0 && (
                 <span
                   aria-hidden="true"
                   className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[10px] font-semibold text-[var(--button-text)] ring-2 ring-[var(--bg)]"
@@ -327,7 +327,7 @@ export function SiteHeader() {
                     aria-hidden="true"
                     className="text-[var(--subtle)] transition-transform duration-200"
                   >
-                    →
+                    â†’
                   </span>
                 </Link>
               );
@@ -342,3 +342,4 @@ export function SiteHeader() {
     </>
   );
 }
+

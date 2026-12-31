@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCart } from "./CartProvider";
 import type { Product, ProductVariant } from "@/types/store";
 
@@ -9,12 +9,17 @@ interface VariantSelectorProps {
   product: Product;
   variants: ProductVariant[];
   selectedImageUrl?: string;
+  onSelectionChange?: (
+    variant: ProductVariant | null,
+    quantity: number
+  ) => void;
 }
 
 export function VariantSelector({
   product,
   variants,
   selectedImageUrl,
+  onSelectionChange,
 }: VariantSelectorProps) {
   const { addItem } = useCart();
 
@@ -34,8 +39,7 @@ export function VariantSelector({
   }, [variants]);
 
   const initialVariant =
-    variants.find((variant) => variant.stock_qty > 0) ??
-    variants[0];
+    variants.find((variant) => variant.stock_qty > 0) ?? variants[0];
 
   const [selectedColor, setSelectedColor] = useState(
     () => initialVariant?.color ?? ""
@@ -52,17 +56,22 @@ export function VariantSelector({
     [variants, selectedColor]
   );
 
-  const activeVariant = variants.find(
-    (variant) =>
-      variant.color === selectedColor &&
-      variant.size === selectedSize
-  );
+  const activeVariant =
+    variants.find(
+      (variant) =>
+        variant.color === selectedColor &&
+        variant.size === selectedSize
+    ) ?? null;
 
   const stock = activeVariant?.stock_qty ?? 0;
   const inStock = Boolean(activeVariant && stock > 0);
 
   const formatPrice = (price: number) =>
     `PKR ${price.toLocaleString("en-PK")}`;
+
+  useEffect(() => {
+    onSelectionChange?.(activeVariant, quantity);
+  }, [activeVariant, quantity, onSelectionChange]);
 
   function handleColorChange(color: string) {
     const colorVariants = variants.filter(
@@ -271,7 +280,7 @@ export function VariantSelector({
         </div>
       </section>
 
-      {/* Add to Bag */}
+      {/* Desktop Add to Bag */}
       <button
         type="button"
         onClick={handleAdd}
