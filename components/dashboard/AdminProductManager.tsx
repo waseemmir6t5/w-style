@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -8,6 +8,8 @@ type Category = {
   slug: string;
   description?: string | null;
   image_url?: string | null;
+
+  is_active: boolean;
 };
 
 type ProductImage = {
@@ -84,10 +86,10 @@ const initialForm = () => ({
 });
 
 const DEMO_CATEGORIES: Category[] = [
-  { id: 1, name: "Shirts", slug: "shirts" },
-  { id: 2, name: "Trousers", slug: "trousers" },
-  { id: 3, name: "Shalwar Kameez", slug: "shalwar-kameez" },
-  { id: 4, name: "Shoes", slug: "shoes" },
+  { id: 1, name: "Shirts", slug: "shirts", is_active: true },
+  { id: 2, name: "Trousers", slug: "trousers", is_active: true },
+  { id: 3, name: "Shalwar Kameez", slug: "shalwar-kameez", is_active: true },
+  { id: 4, name: "Shoes", slug: "shoes", is_active: true },
 ];
 
 const DEMO_PRODUCTS: Product[] = [
@@ -191,7 +193,12 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
   const [removingProductId, setRemovingProductId] = useState<number | null>(null);
+  const [restoringProductId, setRestoringProductId] = useState<number | null>(null);
+  const [permanentlyDeletingProductId, setPermanentlyDeletingProductId] = useState<number | null>(null);
   const [deletingCategoryId, setDeletingCategoryId] = useState<number | null>(null);
+  const [updatingCategoryId, setUpdatingCategoryId] = useState<number | null>(null);
+  const [categoryStatusFilter, setCategoryStatusFilter] = useState("all");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -281,7 +288,7 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "active" && product.is_active) ||
-        (statusFilter === "draft" && !product.is_active);
+        ((statusFilter === "archived" || statusFilter === "draft") && !product.is_active);
 
       return matchesSearch && matchesCategory && matchesStatus;
     });
@@ -490,7 +497,12 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
 
     try {
       if (demoMode) {
-        const category: Category = { id: editingCategoryId ?? Date.now(), ...payload };
+        const existingCategory = categories.find((item) => item.id === editingCategoryId);
+        const category: Category = {
+          id: editingCategoryId ?? Date.now(),
+          ...payload,
+          is_active: existingCategory?.is_active ?? true,
+        };
         setCategories((current) => editingCategoryId
           ? current.map((item) => item.id === editingCategoryId ? category : item)
           : [...current, category]);
@@ -561,9 +573,164 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
     }
   }
 
+
+  async function permanentlyDeleteProduct(product: Product) {
+    const confirmed = window.confirm(
+      `PERMANENTLY DELETE "${product.title}"? This cannot be undone. Existing customer order history and saved order details will be preserved.`
+    );
+    if (!confirmed) return;
+
+    setPermanentlyDeletingProductId(product.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        setProducts((current) => current.filter((item) => item.id !== product.id));
+        setMessage("Demo product permanently removed from this local preview.");
+        return;
+      }
+
+      const response = await fetch(
+        `/api/admin/products/${product.id}?permanent=true`,
+        { method: "DELETE" }
+      );
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "Product could not be permanently deleted.");
+      }
+
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      setMessage("Product permanently deleted. Order history and other products were preserved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to permanently delete product.");
+    } finally {
+      setPermanentlyDeletingProductId(null);
+    }
+  }
+
+  async function reactivateProduct(product: Product) {
+    if (!window.confirm(`Reactivate "${product.title}" and make it available in the storefront?`)) return;
+
+    setRestoringProductId(product.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        setProducts((current) =>
+          current.map((item) =>
+            item.id === product.id ? { ...item, is_active: true } : item
+          )
+        );
+        setMessage("Demo product reactivated in this local preview only.");
+        return;
+      }
+
+      const response = await fetch(`/api/admin/products/${product.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category_id: product.category_id,
+          slug: product.slug,
+          title: product.title,
+          subtitle: product.subtitle,
+          description: product.description,
+          fabric_info: product.fabric_info,
+          care_info: product.care_info,
+          price_pkr: product.price_pkr,
+          compare_at_pkr: product.compare_at_pkr,
+          badge: product.badge,
+          is_featured: product.is_featured,
+          is_active: true,
+          images: product.images,
+          variants: product.variants || [],
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "Product could not be reactivated.");
+      }
+
+      setProducts((current) =>
+        current.map((item) =>
+          item.id === product.id ? { ...item, is_active: true } : item
+        )
+      );
+
+      setMessage("Product reactivated successfully.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to reactivate product.");
+    } finally {
+      setRestoringProductId(null);
+    }
+  }
+  async function updateCategoryStatus(category: Category, isActive: boolean) {
+    const actionLabel = isActive ? "Reactivate" : "Archive";
+
+    if (!window.confirm(
+      `${actionLabel} "${category.name}"? ${isActive
+        ? "The category can become visible on the storefront again."
+        : "The category and its products will be hidden from the storefront."}`
+    )) return;
+
+    setUpdatingCategoryId(category.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        setCategories((current) =>
+          current.map((item) =>
+            item.id === category.id ? { ...item, is_active: isActive } : item
+          )
+        );
+
+        setMessage(
+          isActive
+            ? "Demo category reactivated in this local preview only."
+            : "Demo category archived in this local preview only."
+        );
+        return;
+      }
+
+      const response = await fetch(`/api/admin/categories/${category.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: isActive }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok || !data.category) {
+        throw new Error(data.error || "Category status could not be updated.");
+      }
+
+      setCategories((current) =>
+        current.map((item) =>
+          item.id === category.id ? data.category : item
+        )
+      );
+
+      setMessage(
+        isActive
+          ? "Category reactivated successfully."
+          : "Category archived successfully."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update category status."
+      );
+    } finally {
+      setUpdatingCategoryId(null);
+    }
+  }
   async function deleteCategory(category: Category) {
     if (!window.confirm(
-      `Delete the "${category.name}" category? This cannot be undone.`
+      `PERMANENTLY delete "${category.name}"? This cannot be undone. Deletion must be blocked if products or promotions depend on this category.`
     )) return;
 
     setDeletingCategoryId(category.id);
@@ -753,7 +920,7 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
       {categoryFormOpen && (
         <form
           onSubmit={saveCategory}
-          className="space-y-5 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7"
+          className="space-y-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4 sm:p-5"
         >
           <SectionHeading
             eyebrow="Collection Management"
@@ -851,51 +1018,314 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
               ? "Edit category details and cover images in this local preview."
               : "Edit category names, URLs, descriptions, and the images shown on storefront collection tiles."}
           />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {categories.map((category) => {
-              const productCount = products.filter((product) => product.category_id === category.id).length;
-              return (
-                <article key={category.id} className="flex min-w-0 gap-3 border border-[#e7e7e1] p-3">
-                  <div className="h-24 w-20 shrink-0 overflow-hidden bg-[#f1f1ed]">
-                    {category.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={category.image_url} alt={`${category.name} category cover`} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center px-2 text-center text-[10px] text-[#777d81]">
-                        No cover image
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
-                    <div className="min-w-0">
-                      <h4 className="truncate text-sm font-bold text-[#17191b]">{category.name}</h4>
-                      <p className="truncate text-xs text-[#777d81]">/{category.slug}</p>
-                      <p className="mt-1 text-[10px] text-[#777d81]">{productCount} product(s)</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openCategoryEditor(category)}
-                        className={buttonSecondary}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#555b5e]">
+                <span>{categories.filter((category) => category.is_active).length} Active</span>
+                <span>{categories.filter((category) => !category.is_active).length} Archived</span>
+                <span>{categories.length} Total</span>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#45494d]">
+                <span>Show:</span>
+                <select
+                  value={categoryStatusFilter}
+                  onChange={(event) => setCategoryStatusFilter(event.target.value)}
+                  className={inputClass + " w-auto min-w-36"}
+                >
+                  <option value="all">All Categories</option>
+                  <option value="active">Active Only</option>
+                  <option value="archived">Archived Only</option>
+                </select>
+              </label>
+            </div>
+
+            {categories.filter((category) =>
+              categoryStatusFilter === "all" ||
+              (categoryStatusFilter === "active"
+                ? category.is_active
+                : !category.is_active)
+            ).length === 0 ? (
+              <div className="border border-dashed border-[#deded8] px-4 py-8 text-center text-sm text-[#777d81]">
+                No categories in this view.
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {categories
+                  .filter((category) =>
+                    categoryStatusFilter === "all" ||
+                    (categoryStatusFilter === "active"
+                      ? category.is_active
+                      : !category.is_active)
+                  )
+                  .map((category) => {
+                    const productCount = products.filter(
+                      (product) => product.category_id === category.id
+                    ).length;
+
+                    return (
+                      <article
+                        key={category.id}
+                        className="flex min-w-0 gap-3 border border-[#e7e7e1] p-3"
                       >
-                        Edit category
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void deleteCategory(category)}
-                        disabled={deletingCategoryId === category.id}
-                        className="min-h-11 border border-[#e5caca] px-3 py-2 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
-                      >
-                        {deletingCategoryId === category.id ? "Deleting..." : "Delete"}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+                        <div className="h-24 w-20 shrink-0 overflow-hidden bg-[#f1f1ed]">
+                          {category.image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={category.image_url}
+                              alt={`${category.name} category cover`}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center px-2 text-center text-[10px] text-[#777d81]">
+                              No cover image
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="truncate text-sm font-bold text-[#17191b]">
+                                {category.name}
+                              </h4>
+                              <span
+                                className={
+                                  category.is_active
+                                    ? "border border-[#c9dfce] bg-[#f0faf3] px-2 py-1 text-[10px] font-semibold text-[#216638]"
+                                    : "border border-[#e5d8c5] bg-[#faf5ed] px-2 py-1 text-[10px] font-semibold text-[#805b27]"
+                                }
+                              >
+                                {category.is_active ? "Active" : "Archived"}
+                              </span>
+                            </div>
+
+                            <p className="truncate text-xs text-[#777d81]">
+                              /{category.slug}
+                            </p>
+                            <p className="mt-1 text-[10px] text-[#777d81]">
+                              {productCount} product(s)
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+
+
+                            <button
+                              type="button"
+                              onClick={() => openCategoryEditor(category)}
+                              className={buttonSecondary}
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void updateCategoryStatus(category, !category.is_active)}
+                              disabled={
+                                updatingCategoryId === category.id ||
+                                deletingCategoryId === category.id
+                              }
+                              className={buttonSecondary}
+                            >
+                              {updatingCategoryId === category.id
+                                ? "Updating..."
+                                : category.is_active
+                                  ? "Archive"
+                                  : "Reactivate"}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void deleteCategory(category)}
+                              disabled={
+                                deletingCategoryId === category.id ||
+                                updatingCategoryId === category.id
+                              }
+                              className="min-h-11 border border-[#e5caca] px-3 py-2 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                            >
+                              {deletingCategoryId === category.id
+                                ? "Deleting..."
+                                : "Permanently Delete"}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+              </div>
+            )}
           </div>
         </section>
       )}
+
+      {selectedCategoryId !== null && (() => {
+        const selectedCategory = categories.find(
+          (category) => category.id === selectedCategoryId
+        );
+
+        if (!selectedCategory) return null;
+
+        const categoryProducts = products.filter(
+          (product) => product.category_id === selectedCategory.id
+        );
+
+        return (
+          <section
+            className="space-y-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4 sm:p-5"
+            aria-label={selectedCategory.name + " products"}
+          >
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#777d81]">
+                  Selected Collection
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-bold tracking-tight text-[#151719]">
+                    {selectedCategory.name}
+                  </h3>
+                  <span className="border border-[#e5e5e0] px-2 py-1 text-[10px] font-semibold text-[#666b6e]">
+                    {categoryProducts.length} Products
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[#777d81]">
+                  Manage products belonging to this collection.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter(String(selectedCategory.id));
+                    setSearch("");
+                    setStatusFilter("all");
+                  }}
+                  className={buttonSecondary}
+                >
+                  Filter All Products
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId(null)}
+                  className={buttonSecondary}
+                >
+                  Close Panel
+                </button>
+              </div>
+            </div>
+
+            {categoryProducts.length === 0 ? (
+              <div className="border border-dashed border-[#deded8] px-4 py-8 text-center">
+                <p className="text-sm font-semibold text-[#17191b]">
+                  No products in this category
+                </p>
+                <p className="mt-1 text-xs text-[#777d81]">
+                  Add a product and assign it to {selectedCategory.name}.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetForm();
+                    setForm((current) => ({
+                      ...current,
+                      category_id: String(selectedCategory.id),
+                    }));
+                    setFormOpen(true);
+                  }}
+                  className="mt-4 min-h-11 bg-[#141414] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#303030]"
+                >
+                  Add Product to Category
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {categoryProducts.map((product) => (
+                  <article
+                    key={product.id}
+                    className="flex flex-col gap-3 border border-[#e7e7e1] p-3 sm:flex-row sm:items-center"
+                  >
+                    <div className="h-20 w-16 shrink-0 overflow-hidden bg-[#f1f1ed]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={product.image_url}
+                        alt={product.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-sm font-bold text-[#17191b]">
+                          {product.title}
+                        </h4>
+                        <span className={
+                          product.is_active
+                            ? "bg-[#edf7ef] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#28713b]"
+                            : "bg-[#f0f0ed] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#666b6e]"
+                        }>
+                          {product.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-[#777d81]">
+                        {product.slug}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[#17191b]">
+                        {formatPKR(product.price_pkr)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => openProductEditor(product)}
+                        className={buttonSecondary}
+                      >
+                        Edit
+                      </button>
+
+                      {product.is_active ? (
+                        <button
+                          type="button"
+                          onClick={() => void removeProduct(product)}
+                          disabled={removingProductId === product.id}
+                          className="min-h-11 border border-[#e5caca] px-3 py-2 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                        >
+                          {removingProductId === product.id ? "Archiving..." : "Archive"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void reactivateProduct(product)}
+                          disabled={restoringProductId === product.id}
+                          className="min-h-11 border border-[#b9ddc4] px-3 py-2 text-xs font-semibold text-[#216638] hover:bg-[#f0faf3] disabled:opacity-50"
+                        >
+                          {restoringProductId === product.id ? "Restoring..." : "Reactivate"}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => void permanentlyDeleteProduct(product)}
+                        disabled={
+                          permanentlyDeletingProductId === product.id ||
+                          removingProductId === product.id ||
+                          restoringProductId === product.id
+                        }
+                        className="min-h-11 border border-[#a52d2d] px-3 py-2 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                      >
+                        {permanentlyDeletingProductId === product.id
+                          ? "Deleting..."
+                          : "Permanently Delete"}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {message && (
         <div className="border border-[#b9ddc4] bg-[#f0faf3] px-4 py-3 text-sm text-[#216638]">
@@ -982,11 +1412,15 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
                   }
                 >
                   <option value="">Select category</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
+                  {categories
+                    .filter((category) =>
+                      category.is_active || String(category.id) === form.category_id
+                    )
+                    .map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}{!category.is_active ? " (Archived)" : ""}
+                      </option>
+                    ))}
                 </select>
               </Field>
 
@@ -1447,7 +1881,7 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
           >
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
-            <option value="draft">Inactive / Draft</option>
+            <option value="archived">Archived / Inactive</option>
           </select>
         </div>
 
@@ -1529,13 +1963,32 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
                     >
                       {demoMode ? "Edit preview" : "Edit product"}
                     </button>
+                    {product.is_active ? (
+  <button
+    type="button"
+    onClick={() => void removeProduct(product)}
+    disabled={removingProductId === product.id}
+    className="min-h-11 border border-[#e5caca] px-3 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+  >
+    {removingProductId === product.id ? "Archiving..." : "Archive"}
+  </button>
+) : (
+  <button
+    type="button"
+    onClick={() => void reactivateProduct(product)}
+    disabled={restoringProductId === product.id}
+    className="min-h-11 border border-[#b9ddc4] px-3 text-xs font-semibold text-[#216638] hover:bg-[#f0faf3] disabled:opacity-50"
+  >
+    {restoringProductId === product.id ? "Restoring..." : "Reactivate"}
+  </button>
+)}
                     <button
                       type="button"
-                      onClick={() => void removeProduct(product)}
-                      disabled={removingProductId === product.id}
-                      className="min-h-11 border border-[#e5caca] px-3 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                      onClick={() => void permanentlyDeleteProduct(product)}
+                      disabled={permanentlyDeletingProductId === product.id || removingProductId === product.id || restoringProductId === product.id}
+                      className="min-h-11 border border-[#a52d2d] px-3 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
                     >
-                      {removingProductId === product.id ? "Removing..." : "Remove from store"}
+                      {permanentlyDeletingProductId === product.id ? "Deleting..." : "Permanently Delete"}
                     </button>
                   </div>
                 </div>
@@ -1551,4 +2004,3 @@ export function AdminProductManager({ demoMode = false }: { demoMode?: boolean }
     </section>
   );
 }
-

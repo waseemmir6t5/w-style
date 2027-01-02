@@ -53,7 +53,9 @@ export default function RootLayout({
             <Suspense fallback={null}>
               <StorefrontLiveRefresh />
             </Suspense>
-            <AnnouncementBar />
+            <Suspense fallback={<div aria-hidden="true" className="min-h-8 bg-[var(--accent-dark)]" />}>
+              <AnnouncementBar />
+            </Suspense>
 
             <Suspense
               fallback={

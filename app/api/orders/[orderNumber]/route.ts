@@ -29,12 +29,19 @@ async function findOrder(orderNumber: string) {
     shipping_pkr: number;
     total_pkr: number;
     payment_method: string;
+    payment_status: string;
+    payment_reference: string | null;
+    payment_account_title_snapshot: string | null;
+    payment_account_identifier_snapshot: string | null;
+    payment_instructions_snapshot: string | null;
     status: string;
     created_at: string;
   }>(
     `
     SELECT id, user_id, phone, order_number, customer_name, city, subtotal_pkr,
-           shipping_pkr, total_pkr, payment_method, status, created_at
+           shipping_pkr, total_pkr, payment_method, payment_status, payment_reference,
+           payment_account_title_snapshot, payment_account_identifier_snapshot,
+           payment_instructions_snapshot, status, created_at
     FROM orders
     WHERE UPPER(order_number) = $1
     LIMIT 1
@@ -66,6 +73,11 @@ function publicOrder(order: NonNullable<Awaited<ReturnType<typeof findOrder>>>) 
     shipping_pkr: order.shipping_pkr,
     total_pkr: order.total_pkr,
     payment_method: order.payment_method,
+    payment_status: order.payment_status,
+    payment_reference: order.payment_reference,
+    payment_account_title_snapshot: order.payment_account_title_snapshot,
+    payment_account_identifier_snapshot: order.payment_account_identifier_snapshot,
+    payment_instructions_snapshot: order.payment_instructions_snapshot,
     status: order.status,
     created_at: order.created_at,
   };

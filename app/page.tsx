@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { pool } from "@/lib/db";
 import { ProductCard } from "@/components/ProductCard";
+import { StorefrontCampaign } from "@/components/StorefrontCampaign";
 import type { Product } from "@/types/store";
 
 const HERO = "/images/photos/front%20page%20image.jpeg";
@@ -33,7 +34,7 @@ export default async function HomePage() {
           ORDER BY pi.sort_order ASC, pi.id ASC
           LIMIT 1
         ) i ON TRUE
-        WHERE p.is_active = TRUE
+        WHERE p.is_active = TRUE AND c.is_active = TRUE
       ) t WHERE rn <= 4 ORDER BY rn, cat_order`),
     pool.query<CategoryTile>(`
       SELECT c.id, c.slug AS category_slug, c.name AS category_name,
@@ -50,6 +51,7 @@ export default async function HomePage() {
           '/images/suit-dusty-blue.svg'
         ) AS image_url
       FROM categories c
+      WHERE c.is_active = TRUE
       ORDER BY c.sort_order ASC, c.name ASC`),
   ]);
 
@@ -112,6 +114,8 @@ export default async function HomePage() {
           </span>
         </div>
       </section>
+
+      <StorefrontCampaign />
 
       {/* BRAND STATEMENT */}
       <section className="container-store py-16 text-center sm:py-24">

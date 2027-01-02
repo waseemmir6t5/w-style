@@ -21,6 +21,20 @@ interface ShippingSettings {
   flat_shipping_fee_pkr: number;
 }
 
+function isShippingSettings(value: unknown): value is ShippingSettings {
+  if (!value || typeof value !== "object") return false;
+  const settings = value as Record<string, unknown>;
+  return (
+    typeof settings.free_shipping_enabled === "boolean" &&
+    typeof settings.free_shipping_threshold_pkr === "number" &&
+    Number.isFinite(settings.free_shipping_threshold_pkr) &&
+    settings.free_shipping_threshold_pkr >= 0 &&
+    typeof settings.flat_shipping_fee_pkr === "number" &&
+    Number.isFinite(settings.flat_shipping_fee_pkr) &&
+    settings.flat_shipping_fee_pkr >= 0
+  );
+}
+
 interface CartContextValue {
   hydrated: boolean;
   items: CartItem[];
@@ -42,6 +56,9 @@ interface CartContextValue {
   shippingPkr: number;
   totalPkr: number;
   amountForFreeShipping: number;
+  freeShippingEnabled: boolean;
+  freeShippingThresholdPkr: number;
+  shippingSettingsWarning: boolean;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -95,6 +112,7 @@ export function CartProvider({
       free_shipping_threshold_pkr: FREE_SHIPPING_PKR,
       flat_shipping_fee_pkr: SHIPPING_FEE_PKR,
     });
+  const [shippingSettingsWarning, setShippingSettingsWarning] = useState(false);
 
   /* Load owner-controlled shipping settings. */
   useEffect(() => {
@@ -108,28 +126,24 @@ export function CartProvider({
           cache: "no-store",
         });
 
-        if (!response.ok) return;
-
-        const payload = await response.json();
-        const settings = payload?.settings;
-
-        if (
-          !cancelled &&
-          payload?.ok === true &&
-          typeof settings?.free_shipping_enabled === "boolean" &&
-          Number.isFinite(settings?.free_shipping_threshold_pkr) &&
-          settings.free_shipping_threshold_pkr >= 0 &&
-          Number.isFinite(settings?.flat_shipping_fee_pkr) &&
-          settings.flat_shipping_fee_pkr >= 0
-        ) {
-          setShippingSettings({
-            free_shipping_enabled: settings.free_shipping_enabled,
-            free_shipping_threshold_pkr: settings.free_shipping_threshold_pkr,
-            flat_shipping_fee_pkr: settings.flat_shipping_fee_pkr,
-          });
+        const payload: unknown = await response.json();
+        if (!response.ok || !payload || typeof payload !== "object") {
+          throw new Error("Store shipping settings could not be loaded.");
         }
-      } catch {
-        // Keep fallback shipping settings if the request fails.
+
+        const responseBody = payload as { ok?: unknown; settings?: unknown };
+        if (responseBody.ok !== true || !isShippingSettings(responseBody.settings)) {
+          throw new Error("Store returned invalid shipping settings.");
+        }
+
+        if (!cancelled) {
+          setShippingSettings(responseBody.settings);
+          setShippingSettingsWarning(false);
+        }
+      } catch (caught) {
+        if (caught instanceof Error && caught.name === "AbortError") return;
+        console.error("Could not load current store shipping settings:", caught);
+        if (!cancelled) setShippingSettingsWarning(true);
       }
     }
 
@@ -331,6 +345,9 @@ export function CartProvider({
         shippingPkr: computed.shippingPkr,
         totalPkr: computed.totalPkr,
         amountForFreeShipping: computed.amountForFreeShipping,
+        freeShippingEnabled: shippingSettings.free_shipping_enabled,
+        freeShippingThresholdPkr: shippingSettings.free_shipping_threshold_pkr,
+        shippingSettingsWarning,
       }}
     >
       {children}

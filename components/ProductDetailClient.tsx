@@ -10,6 +10,7 @@ import { ProductAccordion } from "@/components/ProductAccordion";
 import { SizeGuideModal } from "@/components/SizeGuideModal";
 import { SavedProductButton } from "@/components/SavedProductButton";
 import { useCart } from "@/components/CartProvider";
+import { ProductReviews } from "@/components/ProductReviews";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -276,6 +277,8 @@ export function ProductDetailClient({
           </div>
         </div>
       </div>
+
+      <ProductReviews productSlug={product.slug} />
 
       {/* Mobile Sticky Add to Bag */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[var(--surface-elevated)]/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-lg lg:hidden">

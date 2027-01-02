@@ -18,7 +18,7 @@ const footerLinks = {
   ],
   support: [
     { label: "Track Your Order", href: "/track-order" },
-    { label: "Shipping & COD Policy", href: "/policies" },
+    { label: "Shipping & Payments Policy", href: "/policies" },
     { label: "Customer Dashboard", href: "/dashboard" },
   ],
 };

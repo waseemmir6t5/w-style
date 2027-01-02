@@ -1,4 +1,6 @@
 ﻿
+import type { PaymentMethodCode, PaymentStatus } from "@/lib/payments";
+
 export interface Category {
   id: number;
   slug: string;
@@ -100,7 +102,12 @@ export interface OrderSummary {
   shipping_pkr: number;
   total_pkr: number;
 
-  payment_method: "COD";
+  payment_method: PaymentMethodCode;
+  payment_status: PaymentStatus;
+  payment_reference?: string | null;
+  payment_account_title_snapshot?: string | null;
+  payment_account_identifier_snapshot?: string | null;
+  payment_instructions_snapshot?: string | null;
   status: OrderStatus;
   created_at: string;
 }

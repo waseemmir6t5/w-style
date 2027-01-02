@@ -9,6 +9,20 @@ import {
   type ReceiptItem,
   type ReceiptOrder,
 } from "./OrderReceiptCard";
+import {
+  getPaymentMethodLabel,
+  TRANSFER_METHODS,
+  type TransferMethodCode,
+} from "@/lib/payments";
+
+type PaymentOption = {
+  code: TransferMethodCode;
+  label: string;
+  account_hint: string;
+  account_title: string;
+  account_identifier: string;
+  instructions: string;
+};
 
 const PAKISTAN_CITIES = [
   // Punjab
@@ -174,6 +188,8 @@ export function CodCheckoutForm() {
     shippingPkr,
     totalPkr,
     amountForFreeShipping,
+    freeShippingEnabled,
+    shippingSettingsWarning,
     clearCart,
   } = useCart();
 
@@ -183,6 +199,10 @@ export function CodCheckoutForm() {
   const [city, setCity] = useState("Lahore");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | TransferMethodCode>("COD");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentOptions, setPaymentOptions] = useState<PaymentOption[]>([]);
+  const [paymentOptionsError, setPaymentOptionsError] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,6 +210,7 @@ export function CodCheckoutForm() {
   const [receipt, setReceipt] = useState<{
     order: ReceiptOrder;
     items: ReceiptItem[];
+    paymentDetails?: PaymentOption;
   } | null>(null);
 
   useEffect(() => {
@@ -222,12 +243,53 @@ export function CodCheckoutForm() {
     };
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPaymentOptions() {
+      try {
+        const response = await fetch("/api/payment-methods", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await response.json() as {
+          ok?: boolean;
+          methods?: PaymentOption[];
+          error?: string;
+        };
+        if (!response.ok || data.ok !== true || !Array.isArray(data.methods)) {
+          throw new Error(data.error || "Additional payment methods are unavailable.");
+        }
+        const configuredOptions = data.methods.filter((option) =>
+          TRANSFER_METHODS.some(({ code }) => code === option.code) &&
+          typeof option.account_title === "string" &&
+          typeof option.account_identifier === "string"
+        );
+        setPaymentOptions(configuredOptions);
+        setPaymentOptionsError("");
+        setPaymentMethod((current) =>
+          current === "COD" || configuredOptions.some((option) => option.code === current)
+            ? current
+            : "COD"
+        );
+      } catch (caught) {
+        if (caught instanceof Error && caught.name !== "AbortError") {
+          setPaymentOptionsError(caught.message);
+        }
+      }
+    }
+    void loadPaymentOptions();
+    return () => controller.abort();
+  }, []);
+
+  const selectedPaymentOption = paymentOptions.find((option) => option.code === paymentMethod);
+
   if (receipt) {
     return (
       <div className="mx-auto max-w-2xl space-y-6">
         <OrderReceiptCard
           order={receipt.order}
           items={receipt.items}
+          paymentDetails={receipt.paymentDetails}
         />
       </div>
     );
@@ -242,7 +304,7 @@ export function CodCheckoutForm() {
 
         <p className="text-sm leading-6 text-[#5b6168]">
           Add your favourite menswear products to your bag before
-          placing a Cash on Delivery order.
+          placing your order.
         </p>
 
         <Link
@@ -299,6 +361,17 @@ export function CodCheckoutForm() {
       return;
     }
 
+    if (paymentMethod !== "COD" && !selectedPaymentOption) {
+      setError("That transfer method is not currently available. Choose another payment method.");
+      return;
+    }
+
+    const cleanPaymentReference = paymentReference.trim();
+    if (paymentMethod !== "COD" && (cleanPaymentReference.length < 3 || cleanPaymentReference.length > 120)) {
+      setError("Enter the transaction reference from your bank or wallet transfer.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -314,6 +387,8 @@ export function CodCheckoutForm() {
           city: cleanCity,
           address: cleanAddress,
           notes: cleanNotes,
+          payment_method: paymentMethod,
+          payment_reference: paymentMethod === "COD" ? "" : cleanPaymentReference,
           items: items.map((item) => ({
             variant_id: item.variant_id,
             quantity: item.quantity,
@@ -326,7 +401,7 @@ export function CodCheckoutForm() {
       if (!res.ok || !data?.ok) {
         setError(
           data?.error ||
-            "Could not place your COD order. Please check your details and try again."
+            "Could not place your order. Please check your details and try again."
         );
         return;
       }
@@ -358,6 +433,7 @@ export function CodCheckoutForm() {
       setReceipt({
         order: data.order,
         items: normalizedItems,
+        paymentDetails: selectedPaymentOption,
       });
 
       clearCart();
@@ -397,7 +473,7 @@ export function CodCheckoutForm() {
           </h2>
 
           <p className="text-xs leading-5 text-[#5b6168]">
-            Complete your details below to place your Cash on Delivery order.
+            Complete your details below and choose how you want to pay.
           </p>
         </div>
 
@@ -409,6 +485,16 @@ export function CodCheckoutForm() {
           >
             {error}
           </div>
+        )}
+        {shippingSettingsWarning && (
+          <p role="status" className="border border-amber-700/20 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
+            Store shipping settings could not be refreshed. The server will confirm the final delivery charge when you place the order.
+          </p>
+        )}
+        {paymentOptionsError && (
+          <p role="status" className="border border-amber-700/20 bg-amber-50 p-4 text-xs leading-5 text-amber-950">
+            Transfer methods could not be loaded. Cash on Delivery is still available.
+          </p>
         )}
 
         <div className="space-y-4">
@@ -550,8 +636,23 @@ export function CodCheckoutForm() {
           </label>
         </div>
 
-        <div className="border-t border-[var(--surface-soft)] pt-6">
-          <div className="mb-5 flex items-center gap-4 border border-[var(--surface-soft)] bg-[var(--bg)] p-4">
+        <div className="space-y-5 border-t border-[var(--surface-soft)] pt-6">
+        <fieldset className="space-y-4">
+          <legend className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--ink)]">
+            Payment Method
+          </legend>
+          <label className={`flex cursor-pointer items-center gap-4 border p-4 transition-colors ${paymentMethod === "COD" ? "border-[var(--ink)] bg-[var(--bg)]" : "border-[var(--surface-soft)] bg-[var(--surface-elevated)]"}`}>
+            <input
+              type="radio"
+              name="payment-method"
+              value="COD"
+              checked={paymentMethod === "COD"}
+              onChange={() => {
+                setPaymentMethod("COD");
+                setPaymentReference("");
+              }}
+              className="h-4 w-4 accent-[var(--ink)]"
+            />
             <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--line)] bg-[var(--surface-elevated)]">
               <svg
                 width="21"
@@ -577,7 +678,70 @@ export function CodCheckoutForm() {
                 Pay the order amount when your parcel arrives.
               </p>
             </div>
+          </label>
+
+          {paymentOptions.map((option) => (
+            <label
+              key={option.code}
+              className={`flex cursor-pointer items-center gap-4 border p-4 transition-colors ${paymentMethod === option.code ? "border-[var(--ink)] bg-[var(--bg)]" : "border-[var(--surface-soft)] bg-[var(--surface-elevated)]"}`}
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                value={option.code}
+                checked={paymentMethod === option.code}
+                onChange={() => {
+                  setPaymentMethod(option.code);
+                  setPaymentReference("");
+                }}
+                className="h-4 w-4 accent-[var(--ink)]"
+              />
+              <div>
+                <p className="text-xs font-bold text-[#141414]">{option.label}</p>
+                <p className="mt-1 text-[11px] text-[#5b6168]">
+                  Transfer to the store&apos;s configured {option.label} account.
+                </p>
+              </div>
+            </label>
+          ))}
+          {paymentOptions.length === 0 && (
+            <p className="border border-dashed border-[var(--line)] p-4 text-xs leading-5 text-[var(--muted)]">
+              Bank and wallet transfers will appear after the owner configures receiving accounts.
+            </p>
+          )}
+        </fieldset>
+
+        {paymentMethod !== "COD" && (
+          <div className="space-y-4 border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
+            {selectedPaymentOption && (
+              <>
+                <h3 className="text-sm font-semibold">Transfer details - {getPaymentMethodLabel(paymentMethod)}</h3>
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div><dt className="text-xs text-[var(--muted)]">Account title</dt><dd className="mt-1 break-words font-semibold">{selectedPaymentOption.account_title}</dd></div>
+                  <div><dt className="text-xs text-[var(--muted)]">Account / wallet number</dt><dd className="mt-1 break-all font-semibold">{selectedPaymentOption.account_identifier}</dd></div>
+                </dl>
+                {selectedPaymentOption.instructions && <p className="text-xs leading-5 text-[var(--muted)]">{selectedPaymentOption.instructions}</p>}
+                <label className={`${labelClass} border-t border-[var(--line)] pt-4`}>
+                  <span>Bank / wallet transaction reference *</span>
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={120}
+                    autoComplete="off"
+                    value={paymentReference}
+                    onChange={(event) => setPaymentReference(event.target.value)}
+                    className={inputClass}
+                    placeholder="Enter the transfer reference after paying"
+                  />
+                  <span className="text-[10px] font-normal text-[#777]">
+                    The owner manually verifies this reference before dispatch. Never share your PIN or OTP.
+                  </span>
+                </label>
+              </>
+            )}
           </div>
+        )}
 
           <button
             type="submit"
@@ -590,7 +754,7 @@ export function CodCheckoutForm() {
                 Verifying Stock & Placing Order...
               </>
             ) : (
-              `Place COD Order Ã¢â‚¬â€ PKR ${totalPkr.toLocaleString()}`
+              `${paymentMethod === "COD" ? "Place order" : "Submit transfer for verification"} - PKR ${totalPkr.toLocaleString()}`
             )}
           </button>
 
@@ -643,7 +807,7 @@ export function CodCheckoutForm() {
               Add PKR {amountForFreeShipping.toLocaleString()} more to unlock free delivery.
             </p>
           </div>
-        ) : shippingPkr === 0 ? (
+        ) : freeShippingEnabled && shippingPkr === 0 ? (
           <div className="border border-[#e5e5e0] bg-[var(--surface-elevated)] p-4">
             <p className="text-sm font-semibold text-[#141414]">
               You&apos;ve unlocked FREE delivery.
@@ -664,7 +828,7 @@ export function CodCheckoutForm() {
                 </p>
 
                 <p className="mt-1 text-xs text-[#777]">
-                  {item.color} Ã‚Â· {item.size} Ã‚Â· Qty: {item.quantity}
+                  {item.color} · {item.size} · Qty: {item.quantity}
                 </p>
               </div>
 
@@ -683,7 +847,7 @@ export function CodCheckoutForm() {
           </div>
 
           <div className="flex justify-between text-xs text-[#5b6168]">
-            <span>COD Delivery</span>
+            <span>Delivery</span>
 
             <span className={shippingPkr === 0 ? "font-semibold text-green-700" : ""}>
               {shippingPkr === 0

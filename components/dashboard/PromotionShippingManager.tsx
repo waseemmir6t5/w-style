@@ -679,9 +679,9 @@ export function PromotionShippingManager() {
                       </div>
                       <p className="text-xs text-[#777d81]">
                         {item.discount_type === "percentage" ? `${item.discount_value}% off` : `${formatPKR(item.discount_value)} off`}
-                        {" Â· "}{item.target_type}
-                        {item.category_name ? ` Â· ${item.category_name}` : ""}
-                        {item.product_title ? ` Â· ${item.product_title}` : ""}
+                        {" · "}{item.target_type}
+                        {item.category_name ? ` · ${item.category_name}` : ""}
+                        {item.product_title ? ` · ${item.product_title}` : ""}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -766,9 +766,9 @@ export function PromotionShippingManager() {
                       </div>
                       <p className="text-xs text-[#777d81]">
                         {item.discount_type === "percentage" ? `${item.discount_value}% off` : `${formatPKR(item.discount_value)} off`}
-                        {" Â· "}Used {item.usage_count}{item.usage_limit === null ? " times" : ` / ${item.usage_limit}`}
-                        {" Â· "}Minimum {formatPKR(item.min_order_pkr)}
-                        {" Â· "}{item.redemption_count} redemptions
+                        {" · "}Used {item.usage_count}{item.usage_limit === null ? " times" : ` / ${item.usage_limit}`}
+                        {" · "}Minimum {formatPKR(item.min_order_pkr)}
+                        {" · "}{item.redemption_count} redemptions
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -898,7 +898,7 @@ export function PromotionShippingManager() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e5e0] pt-5">
-        <p className="text-[10px] text-[#858a8e]">W-Style Commerce Management Â· Database-backed settings</p>
+        <p className="text-[10px] text-[#858a8e]">W-Style Commerce Management · Database-backed settings</p>
         <button type="button" disabled={loading || saving} onClick={() => void loadData()} className={buttonSecondary}>
           Refresh settings
         </button>

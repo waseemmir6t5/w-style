@@ -11,22 +11,24 @@ import {
   ChevronRight,
   CircleAlert,
   ClipboardCheck,
+  CreditCard,
   LayoutDashboard,
-  LockKeyhole,
   LogOut,
   MessageSquareText,
   Package,
   Settings2,
   ShieldCheck,
   Shirt,
-  Star,
   Users,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AdminInventoryTable, type AdminOrderRow, type AdminVariantRow } from "@/components/dashboard/AdminInventoryTable";
 import { AdminProductManager } from "@/components/dashboard/AdminProductManager";
+import { AdminReviewsManager } from "@/components/dashboard/AdminReviewsManager";
+import { AdminPaymentMethodsManager } from "@/components/dashboard/AdminPaymentMethodsManager";
 import { AdminUsersDirectory } from "@/components/dashboard/AdminUsersDirectory";
+import { RunwayAssetManager } from "@/components/dashboard/RunwayAssetManager";
 import PreviewManage from "@/components/admin-manage/PreviewManage";
 import { PromotionShippingManager } from "@/components/dashboard/PromotionShippingManager";
 import { RunwayDialog } from "@/components/runway/RunwayDialog";
@@ -37,6 +39,7 @@ type AdminSection =
   | "overview"
   | "users"
   | "reviews"
+  | "payments"
   | "catalog"
   | "offers"
   | "revenue"
@@ -49,11 +52,12 @@ const adminSections: { id: AdminSection; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "users", label: "Users", icon: Users },
   { id: "reviews", label: "Reviews & feedback", icon: MessageSquareText },
+  { id: "payments", label: "Payments", icon: CreditCard },
   { id: "catalog", label: "Catalog & variants", icon: Package },
   { id: "offers", label: "Offers & deals", icon: BadgePercent },
   { id: "revenue", label: "Revenue & margin", icon: ChartNoAxesCombined },
   { id: "stock", label: "Low-stock intelligence", icon: Boxes },
-  { id: "runway", label: "Runway & builder CMS", icon: Shirt },
+  { id: "runway", label: "Runway 3D assets", icon: Shirt },
   { id: "moderation", label: "Moderation queue", icon: ClipboardCheck },
   { id: "audit", label: "UI audit & appearance", icon: Settings2 },
 ];
@@ -132,7 +136,13 @@ function AdminOverview({
   const alerts = [
     { id: "stock", label: `${lowStock} variant(s) at or below the demo low-stock threshold`, action: "stock" as const },
     { id: "orders", label: `${pendingOrders} pending order(s) in the currently loaded feed`, action: "catalog" as const },
-    { id: "cms", label: "Runway and builder settings are local preview state only", action: "runway" as const },
+    {
+      id: "cms",
+      label: demoMode
+        ? "Runway and builder preview data stay local to this demo"
+        : "Runway GLB assets are admin-managed; outfit-builder CMS remains a local prototype",
+      action: "runway" as const,
+    },
   ].filter((alert) => !dismissedAlerts.includes(alert.id));
 
   const metrics = [
@@ -233,104 +243,6 @@ function AdminOverview({
           })}
         </div>
       </section>
-    </div>
-  );
-}
-
-type ReviewStatus = "Pending" | "Published" | "Hidden";
-type PreviewReview = {
-  id: string;
-  customer: string;
-  product: string;
-  rating: number;
-  submitted: string;
-  text: string;
-  status: ReviewStatus;
-  reply: string;
-};
-
-function ReviewsFeedbackWorkspace() {
-  const [reviews, setReviews] = useState<PreviewReview[]>([
-    { id: "review-demo-01", customer: "Ayaan Demo", product: "Everyday Oxford Shirt", rating: 5, submitted: "Demo · 2 days ago", text: "Comfortable fit and the fabric feels good for daily wear.", status: "Pending", reply: "" },
-    { id: "review-demo-02", customer: "Hamza Sample", product: "Relaxed Everyday Trouser", rating: 4, submitted: "Demo · 4 days ago", text: "Good stitching and an easy fit. Would like more colour options.", status: "Published", reply: "Thank you for sharing your feedback." },
-    { id: "review-demo-03", customer: "Bilal Preview", product: "Classic Kurta", rating: 3, submitted: "Demo · 1 week ago", text: "Looks nice, but the size felt a little different than expected.", status: "Pending", reply: "" },
-  ]);
-  const [filter, setFilter] = useState<ReviewStatus | "All">("Pending");
-  const [selected, setSelected] = useState<PreviewReview | null>(null);
-  const [reply, setReply] = useState("");
-  const [notice, setNotice] = useState("");
-  const visibleReviews = reviews.filter((review) => filter === "All" || review.status === filter);
-
-  function updateStatus(review: PreviewReview, status: ReviewStatus) {
-    setReviews((current) => current.map((item) => item.id === review.id ? { ...item, status } : item));
-    setNotice(`${review.customer}'s sample review marked ${status.toLowerCase()} in this preview.`);
-  }
-
-  function saveReply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const cleanReply = reply.trim();
-    if (!selected || cleanReply.length < 3) return;
-    setReviews((current) => current.map((item) => item.id === selected.id ? { ...item, reply: cleanReply } : item));
-    setSelected((current) => current ? { ...current, reply: cleanReply } : current);
-    setReply("");
-    setNotice("Reply saved locally for this sample review.");
-  }
-
-  return (
-    <div className="space-y-5">
-      <PanelHeading
-        eyebrow="Admin / Customer voice"
-        title="Reviews & feedback"
-        description="Review sample customer feedback, publish or hide a review, and draft a reply. This preview uses fictional records and does not connect to a review or feedback API."
-      />
-      {notice && <p role="status" className="border border-emerald-800/20 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
-      <div className="scrollbar-hide flex gap-2 overflow-x-auto pb-2">
-        {(["Pending", "Published", "Hidden", "All"] as const).map((status) => (
-          <button key={status} type="button" aria-pressed={filter === status} onClick={() => setFilter(status)} className={`min-h-11 shrink-0 border px-3 text-xs font-semibold ${filter === status ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)] bg-[var(--surface-elevated)]"}`}>
-            {status} ({reviews.filter((review) => status === "All" || review.status === status).length})
-          </button>
-        ))}
-      </div>
-      {visibleReviews.length === 0 ? (
-        <div className="border border-dashed border-[var(--line-strong)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">No sample reviews in this filter.</div>
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {visibleReviews.map((review) => (
-            <article key={review.id} className="space-y-4 border border-[var(--line)] bg-[var(--surface-elevated)] p-4 sm:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold">{review.customer}</p>
-                  <p className="mt-1 text-xs text-[var(--muted)]">{review.product} · {review.submitted}</p>
-                </div>
-                <span className="border border-[var(--line)] px-2 py-1 text-[10px] font-bold uppercase">{review.status}</span>
-              </div>
-              <div className="flex items-center gap-1 text-[var(--accent-warm)]" aria-label={`${review.rating} out of 5 stars`}>
-                {Array.from({ length: 5 }, (_, index) => <Star key={index} size={14} fill={index < review.rating ? "currentColor" : "none"} aria-hidden="true" />)}
-                <span className="ml-1 text-xs text-[var(--muted)]">{review.rating}/5</span>
-              </div>
-              <p className="text-sm leading-6">{review.text}</p>
-              {review.reply && <p className="border-l-2 border-[var(--accent)] pl-3 text-xs leading-5 text-[var(--muted)]">Store reply: {review.reply}</p>}
-              <div className="flex flex-wrap gap-2 border-t border-[var(--line)] pt-3">
-                <button type="button" onClick={() => { setSelected(review); setReply(review.reply); }} className="min-h-11 border border-[var(--line)] px-3 text-xs font-semibold hover:border-[var(--ink)]">View & reply</button>
-                <button type="button" onClick={() => updateStatus(review, review.status === "Published" ? "Hidden" : "Published")} className="min-h-11 border border-[var(--line)] px-3 text-xs font-semibold hover:border-[var(--ink)]">{review.status === "Published" ? "Hide preview" : "Publish preview"}</button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-      {selected && (
-        <RunwayDialog title={`Reply to ${selected.customer}`} onClose={() => setSelected(null)} className="w-full max-w-lg p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div><p className="store-eyebrow">{selected.product}</p><p className="mt-3 text-sm leading-6">{selected.text}</p></div>
-            <button type="button" aria-label="Close review details" onClick={() => setSelected(null)} className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--line)]"><X size={16} aria-hidden="true" /></button>
-          </div>
-          <form onSubmit={saveReply} className="mt-5 space-y-3">
-            <label htmlFor="demo-review-reply" className="block text-xs font-semibold">Store reply · preview only</label>
-            <textarea id="demo-review-reply" value={reply} onChange={(event) => setReply(event.target.value)} maxLength={500} rows={4} className="w-full border border-[var(--line)] bg-[var(--surface-elevated)] px-3 py-2 text-sm" placeholder="Write a helpful response..." />
-            <button type="submit" className="btn-primary min-h-11 w-full">Save reply preview</button>
-          </form>
-        </RunwayDialog>
-      )}
     </div>
   );
 }
@@ -967,58 +879,8 @@ export function AdminPortalWorkspace({
   variants: AdminVariantRow[];
   demoMode?: boolean;
 }) {
-  const [unlocked, setUnlocked] = useState(demoMode);
-  const [passcode, setPasscode] = useState("");
-  const [gateError, setGateError] = useState("");
   const [section, setSection] = useState<AdminSection>("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  function unlock(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (passcode.trim().length < 4) {
-      setGateError("Enter at least four characters to open this local UI preview.");
-      return;
-    }
-    setGateError("");
-    setPasscode("");
-    setUnlocked(true);
-  }
-
-  if (!unlocked) {
-    return (
-      <main className="container-store flex min-h-[65vh] items-center justify-center py-10">
-        <section className="w-full max-w-lg border border-[var(--line)] bg-[var(--surface-elevated)] p-5 shadow-[var(--shadow-soft)] sm:p-8">
-          <div className="flex h-12 w-12 items-center justify-center border border-[var(--line)] bg-[var(--surface)]"><LockKeyhole size={21} aria-hidden="true" /></div>
-          <p className="store-eyebrow mt-5">W-STYLE / ADMIN PORTAL</p>
-          <h1 className="mt-3 text-2xl font-semibold sm:text-3xl">Open admin preview</h1>
-          <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-            {demoMode
-              ? "This is a public UI preview with sample data only. It does not connect to store accounts or save changes."
-              : "Your account has already passed the existing server-side admin role check. This additional passcode field is a non-secure frontend demo gate: any four or more characters unlock this browser session; nothing is stored or sent."}
-          </p>
-          <form onSubmit={unlock} className="mt-6 space-y-3">
-            <label htmlFor="admin-demo-passcode" className="block text-xs font-semibold">Demo passcode</label>
-            <input
-              id="admin-demo-passcode"
-              type="password"
-              autoComplete="off"
-              value={passcode}
-              onChange={(event) => setPasscode(event.target.value.slice(0, 120))}
-              className="min-h-12 w-full border border-[var(--line)] bg-[var(--surface-elevated)] px-3 text-sm outline-none focus:border-[var(--ink)]"
-              aria-describedby="admin-gate-note"
-            />
-            <p id="admin-gate-note" className="text-[10px] leading-5 text-[var(--muted)]">Do not enter or reuse a real account password here.</p>
-            {gateError && <p role="alert" className="text-xs text-red-900">{gateError}</p>}
-            <button type="submit" className="btn-primary min-h-12 w-full">Unlock UI preview</button>
-          </form>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/" className="btn-secondary min-h-11">Preview storefront</Link>
-            <Link href="/dashboard" className="btn-secondary min-h-11">Customer view</Link>
-          </div>
-        </section>
-      </main>
-    );
-  }
 
   function navigate(next: AdminSection) {
     setSection(next);
@@ -1038,7 +900,6 @@ export function AdminPortalWorkspace({
         <div className="flex flex-wrap gap-2">
           <Link href="/" className="btn-secondary min-h-11"><ArrowUpRight size={15} aria-hidden="true" /> Preview storefront</Link>
           <Link href={demoMode ? "/login" : "/dashboard"} className="btn-secondary min-h-11">{demoMode ? "Sign in" : "Customer view"}</Link>
-          {!demoMode && <button type="button" onClick={() => setUnlocked(false)} className="btn-secondary min-h-11"><LogOut size={15} aria-hidden="true" /> Lock preview</button>}
           {demoMode
             ? <Link href="/login" className="btn-primary min-h-11">Exit preview</Link>
             : <form action="/api/auth/logout" method="post"><button type="submit" className="btn-primary min-h-11">Sign out</button></form>}
@@ -1048,7 +909,7 @@ export function AdminPortalWorkspace({
       <div className="mb-5 flex items-center justify-between gap-3 border border-amber-900/20 bg-amber-50 px-4 py-3 text-xs text-amber-950">
         <span><strong>{demoMode ? "Demo preview:" : "Prototype notice:"}</strong> {demoMode
           ? "all displayed records are fictional; no live store APIs are called in this preview, and edits stay local."
-          : "new analytics and workflow panels are local UI demos. Existing product, promotion, inventory, order, and user-role tools retain their current API behavior."}</span>
+          : "Catalog, order/payment verification, payment settings, user-role, promotion settings, verified-purchase reviews, announcements, and Runway GLB management use their current protected APIs. Revenue, marketplace moderation, and some inventory intelligence panels remain prototypes."}</span>
         <ShieldCheck size={18} className="shrink-0" aria-hidden="true" />
       </div>
 
@@ -1069,7 +930,10 @@ export function AdminPortalWorkspace({
         <section className="min-w-0" aria-live="polite">
           {section === "overview" && <AdminOverview orders={orders} variants={variants} onNavigate={navigate} demoMode={demoMode} />}
           {section === "users" && <AdminUsersDirectory adminUserId={adminUserId} demoMode={demoMode} />}
-          {section === "reviews" && (demoMode ? <PreviewManage key="reviews" group="reviews" /> : <ReviewsFeedbackWorkspace />)}
+          {section === "reviews" && (demoMode ? <PreviewManage key="reviews" group="reviews" /> : <AdminReviewsManager />)}
+          {section === "payments" && (demoMode
+            ? <PanelHeading eyebrow="Admin / Payments" title="Payment methods" description="The fictional preview does not load or edit live receiving accounts. Configure real customer payment methods in the protected owner admin portal." />
+            : <AdminPaymentMethodsManager />)}
           {section === "catalog" && (
             <div className="space-y-6">
               <PanelHeading eyebrow="Admin / Commerce operations" title="Catalog & variants" description={demoMode
@@ -1078,16 +942,24 @@ export function AdminPortalWorkspace({
               {demoMode ? <PreviewManage key="catalog" group="catalog" /> : <AdminProductManager demoMode={demoMode} />}
               {!demoMode && <BulkCatalogPreview variants={variants} />}
               <details className="border border-[var(--line)] bg-[var(--surface-elevated)] p-4 sm:p-5">
-                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{demoMode ? "Sample COD orders and variant stock controls" : "Existing COD order queue and variant stock controls"}</summary>
-                <p className="mb-4 text-xs leading-5 text-[var(--muted)]">{demoMode ? "Change order status or quantities locally to preview the workflow." : "These are the existing API-connected admin controls, preserved from the original dashboard."}</p>
+                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{demoMode ? "Sample orders, payments, and variant stock controls" : "Existing orders, payments, and variant stock controls"}</summary>
+                <p className="mb-4 text-xs leading-5 text-[var(--muted)]">{demoMode ? "Change order status or quantities locally to preview the workflow." : "Confirm transfer receipts directly with the bank or wallet before verifying them. These are protected API-connected controls."}</p>
                 <AdminInventoryTable initialOrders={orders} initialVariants={variants} demoMode={demoMode} />
               </details>
             </div>
           )}
-          {section === "offers" && (demoMode ? <PreviewManage key="offers" group="offers" /> : <DemoOfferWorkspace demoMode={demoMode} />)}
+          {section === "offers" && (demoMode
+            ? <DemoOfferWorkspace demoMode />
+            : <PromotionShippingManager />)}
           {section === "revenue" && <RevenueWorkspace />}
           {section === "stock" && <LowStockWorkspace variants={variants} />}
-          {section === "runway" && <div className="space-y-6">{demoMode && <PreviewManage key="runway" group="runway" />}<RunwayCmsWorkspace /></div>}
+          {section === "runway" && (
+            <div className="space-y-6">
+              {demoMode
+                ? <><PreviewManage key="runway" group="runway" /><RunwayCmsWorkspace /></>
+                : <RunwayAssetManager />}
+            </div>
+          )}
           {section === "moderation" && <ModerationWorkspace />}
           {section === "audit" && <AuditAppearanceWorkspace />}
         </section>

@@ -1,13 +1,19 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { pool } from "@/lib/db";
-import { CatalogShell } from "@/components/CatalogShell";
+import { ProductListing, type Search } from "@/components/ProductListing";
 
-async function CollectionContent({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+async function CollectionContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Search>;
+}) {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
 
   const result = await pool.query<{ name: string; description: string | null }>(
-    `SELECT name, description FROM categories WHERE slug = $1 LIMIT 1`,
+    `SELECT name, description FROM categories WHERE slug = $1 AND is_active = TRUE LIMIT 1`,
     [slug]
   );
 
@@ -27,12 +33,18 @@ async function CollectionContent({ params }: { params: Promise<{ slug: string }>
           </p>
         )}
       </section>
-      <CatalogShell key={slug} initialCategory={slug} />
+      <ProductListing slug={slug} search={search} showHeading={false} />
     </main>
   );
 }
 
-export default function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
+export default function CollectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Search>;
+}) {
   return (
     <Suspense
       fallback={
@@ -52,7 +64,7 @@ export default function CollectionPage({ params }: { params: Promise<{ slug: str
         </main>
       }
     >
-      <CollectionContent params={params} />
+      <CollectionContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

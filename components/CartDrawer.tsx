@@ -3,10 +3,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import {
-  FREE_SHIPPING_PKR,
-  useCart,
-} from "./CartProvider";
+import { useCart } from "./CartProvider";
 import { CloseIcon } from "./Icons";
 
 const formatPKR = (amount: number) =>
@@ -22,17 +19,19 @@ export function CartDrawer() {
     subtotalPkr,
     shippingPkr,
     totalPkr,
+    amountForFreeShipping,
+    freeShippingEnabled,
+    freeShippingThresholdPkr,
+    shippingSettingsWarning,
   } = useCart();
 
-  const remaining = Math.max(
-    0,
-    FREE_SHIPPING_PKR - subtotalPkr
-  );
+  const remaining = amountForFreeShipping;
 
-  const progress = Math.min(
-    100,
-    (subtotalPkr / FREE_SHIPPING_PKR) * 100
-  );
+  const progress = !freeShippingEnabled
+    ? 0
+    : freeShippingThresholdPkr > 0
+      ? Math.min(100, (subtotalPkr / freeShippingThresholdPkr) * 100)
+      : 100;
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -106,7 +105,9 @@ export function CartDrawer() {
         <section className="border-b border-[var(--line)] bg-[var(--surface-soft)] px-5 py-4 sm:px-7">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="text-[10px] font-bold uppercase tracking-[0.13em]">
-              {subtotalPkr === 0
+              {!freeShippingEnabled
+                ? "Nationwide Delivery"
+                : subtotalPkr === 0
                 ? "Complimentary Shipping"
                 : remaining === 0
                   ? "Free Shipping Unlocked"
@@ -118,28 +119,37 @@ export function CartDrawer() {
             </span>
           </div>
 
-          <div
-            className="h-1 w-full overflow-hidden bg-[var(--line)]"
-            role="progressbar"
-            aria-label="Free shipping progress"
-            aria-valuemin={0}
-            aria-valuemax={FREE_SHIPPING_PKR}
-            aria-valuenow={Math.min(subtotalPkr, FREE_SHIPPING_PKR)}
-          >
+          {freeShippingEnabled ? (
             <div
-              className="h-full bg-[var(--ink)] transition-all duration-700 ease-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+              className="h-1 w-full overflow-hidden bg-[var(--line)]"
+              role="progressbar"
+              aria-label="Free shipping progress"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(freeShippingThresholdPkr, 1)}
+              aria-valuenow={freeShippingThresholdPkr > 0 ? Math.min(subtotalPkr, freeShippingThresholdPkr) : 1}
+            >
+              <div
+                className="h-full bg-[var(--ink)] transition-all duration-700 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          ) : null}
 
           <p className="mt-3 text-[11px] leading-relaxed text-[var(--muted)]">
-            {subtotalPkr === 0
-              ? `Shop for PKR ${FREE_SHIPPING_PKR.toLocaleString("en-PK")} to unlock free COD shipping.`
+            {!freeShippingEnabled
+              ? "Free delivery is not currently offered. The configured delivery fee is shown below."
+              : subtotalPkr === 0
+              ? `Shop for ${formatPKR(freeShippingThresholdPkr)} to unlock free COD shipping.`
               : remaining === 0
                 ? "You've unlocked free Cash on Delivery shipping across Pakistan."
                 : `Add ${formatPKR(remaining)} more to unlock free shipping.`}
           </p>
         </section>
+        {shippingSettingsWarning && (
+          <p role="status" className="border border-amber-700/20 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-950">
+            Store shipping settings could not be refreshed. The final delivery charge will be confirmed at checkout.
+          </p>
+        )}
 
         {/* Cart Items */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7">

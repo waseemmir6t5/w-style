@@ -9,10 +9,10 @@ export type Search = Record<string, string | string[] | undefined>;
 
 const SORTS: Record<string, [string, string]> = {
   featured: ["Featured", "p.is_featured DESC, p.id DESC"],
-  newest: ["Newest first", "p.id DESC"],
-  price_asc: ["Price: Low to High", "p.price_pkr ASC, p.id"],
-  price_desc: ["Price: High to Low", "p.price_pkr DESC, p.id"],
-  name: ["Name: A to Z", "p.title ASC"],
+  newest: ["Newest first", "p.created_at DESC, p.id DESC"],
+  price_asc: ["Price: Low to High", "p.price_pkr ASC, p.id ASC"],
+  price_desc: ["Price: High to Low", "p.price_pkr DESC, p.id DESC"],
+  name: ["Name: A to Z", "p.title ASC, p.id ASC"],
 };
 const PRICES: Record<string, [string, number, number]> = {
   a: ["Under PKR 2,000", 0, 1999],
@@ -22,9 +22,16 @@ const PRICES: Record<string, [string, number, number]> = {
 };
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const PER_PAGE = 24;
-const field = "w-full rounded-sm border border-[#e5e5e0] bg-[var(--surface-elevated)] px-4 py-3 text-sm";
 
-export async function ProductListing({ slug, search }: { slug?: string; search: Search }) {
+export async function ProductListing({
+  slug,
+  search,
+  showHeading = true,
+}: {
+  slug?: string;
+  search: Search;
+  showHeading?: boolean;
+}) {
   const get = (k: string) => (typeof search[k] === "string" ? (search[k] as string).trim() : "");
   const q = get("q"), size = get("size"), color = get("color");
   const price = Object.hasOwn(PRICES, get("price")) ? get("price") : "";
@@ -34,22 +41,28 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
 
   let category: Category | undefined;
   if (slug && slug !== "all") {
-    category = (await pool.query<Category>("SELECT * FROM categories WHERE slug = $1", [slug])).rows[0];
+    category = (await pool.query<Category>(
+      "SELECT * FROM categories WHERE slug = $1 AND is_active = TRUE",
+      [slug]
+    )).rows[0];
     if (!category) notFound();
   }
   const catSlug = category?.slug ?? null;
 
   const [variants, result] = await Promise.all([
-    pool.query<{ size: string; color: string }>(
-      `SELECT DISTINCT v.size, v.color FROM product_variants v
+    pool.query<{ size: string; color: string; color_hex: string }>(
+      `SELECT DISTINCT v.size, v.color, v.color_hex FROM product_variants v
        JOIN products p ON p.id = v.product_id LEFT JOIN categories c ON c.id = p.category_id
-       WHERE p.is_active = TRUE AND ($1::text IS NULL OR c.slug = $1)`, [catSlug]),
+       WHERE p.is_active = TRUE AND v.stock_qty > 0
+         AND (p.category_id IS NULL OR c.is_active = TRUE)
+         AND ($1::text IS NULL OR c.slug = $1)`, [catSlug]),
     pool.query<Product & { total: string }>(
       `SELECT p.*, c.slug AS category_slug, c.name AS category_name, COUNT(*) OVER() AS total,
          COALESCE((SELECT pi.url FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.sort_order LIMIT 1),
            c.image_url, '/images/suit-dusty-blue.svg') AS image_url
        FROM products p LEFT JOIN categories c ON c.id = p.category_id
        WHERE p.is_active = TRUE
+         AND (p.category_id IS NULL OR c.is_active = TRUE)
          AND ($1::text IS NULL OR c.slug = $1)
          AND (($2::text IS NULL AND $3::text IS NULL) OR EXISTS (SELECT 1 FROM product_variants v
               WHERE v.product_id = p.id AND v.stock_qty > 0
@@ -65,7 +78,17 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
 
   const rank = (s: string) => (SIZES.includes(s) ? SIZES.indexOf(s) : 99);
   const sizes = [...new Set(variants.rows.map((v) => v.size))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true }));
-  const colors = [...new Set(variants.rows.map((v) => v.color))].sort();
+  const colorHexByName = new Map<string, string>();
+  for (const variant of variants.rows) {
+    if (!colorHexByName.has(variant.color)) {
+      colorHexByName.set(
+        variant.color,
+        /^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(variant.color_hex) ? variant.color_hex : "#c9c9c9"
+      );
+    }
+  }
+  const colors = [...colorHexByName].map(([name, hex]) => ({ name, hex }))
+    .sort((first, second) => first.name.localeCompare(second.name));
   const total = Number(result.rows[0]?.total ?? 0);
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const base = slug ? "/collections/" + slug : "/products";
@@ -84,10 +107,12 @@ export async function ProductListing({ slug, search }: { slug?: string; search: 
 
   return (
     <div className="container-store space-y-8 py-8 text-[var(--ink)] sm:py-10 lg:space-y-10 lg:py-14">
-      <div className="text-center">
-        <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl lg:text-5xl">{category?.name ?? "All Products"}</h1>
-        <p className="mt-3 text-sm text-[var(--muted)]">{total} products</p>
-      </div>
+      {showHeading && (
+        <div className="text-center">
+          <h1 className="text-3xl font-black uppercase tracking-tight sm:text-4xl lg:text-5xl">{category?.name ?? "All Products"}</h1>
+          <p className="mt-3 text-sm text-[var(--muted)]">{total} products</p>
+        </div>
+      )}
 
       <FilterBar
         key={base}

@@ -59,8 +59,12 @@ const storefrontPromoSchema = z
 
     if (
       data.homepage_campaign_cta_url &&
-      !data.homepage_campaign_cta_url.startsWith("/") &&
-      !/^https:\/\/[^\s]+$/i.test(data.homepage_campaign_cta_url)
+      !(
+        (data.homepage_campaign_cta_url.startsWith("/") &&
+          !data.homepage_campaign_cta_url.startsWith("//") &&
+          !data.homepage_campaign_cta_url.includes("\\"))
+        || /^https:\/\/[^\s]+$/i.test(data.homepage_campaign_cta_url)
+      )
     ) {
       ctx.addIssue({
         code: "custom",

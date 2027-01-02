@@ -115,6 +115,29 @@ export async function PUT(
       );
     }
 
+    const linkedVariants = await client.query(
+      `
+      SELECT pv.id
+      FROM product_variants pv
+      INNER JOIN order_items oi ON oi.variant_id = pv.id
+      WHERE pv.product_id = $1
+        AND NOT (pv.id = ANY($2::int[]))
+      LIMIT 1
+      `,
+      [productId, existingVariantIds]
+    );
+
+    if (linkedVariants.rowCount && linkedVariants.rowCount > 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "A variant linked to order history cannot be removed. Keep it and set its stock to zero instead.",
+        },
+        { status: 409 }
+      );
+    }
     await client.query(
       "DELETE FROM product_variants WHERE product_id = $1 AND NOT (id = ANY($2::int[]))",
       [productId, existingVariantIds]
@@ -178,9 +201,55 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const permanent = new URL(request.url).searchParams.get("permanent") === "true";
+
+  if (!permanent) {
+    try {
+      const user = await getSessionUser();
+      if (!user) {
+        return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      }
+      if (user.role !== "admin") {
+        return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+      }
+
+      const { id: rawId } = await context.params;
+      const productId = Number(rawId);
+      if (!Number.isSafeInteger(productId) || productId <= 0) {
+        return NextResponse.json({ ok: false, error: "Invalid product ID" }, { status: 400 });
+      }
+
+      const result = await pool.query(
+        `
+        UPDATE products
+        SET is_active = FALSE
+        WHERE id = $1
+        RETURNING id, slug, title, is_active
+        `,
+        [productId]
+      );
+
+      if (result.rowCount === 0) {
+        return NextResponse.json({ ok: false, error: "Product not found" }, { status: 404 });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        message: "Product archived. Its record and order history are preserved.",
+        product: result.rows[0],
+      });
+    } catch (error) {
+      console.error("Admin product archive error:", error);
+      return NextResponse.json({ ok: false, error: "Unable to archive product" }, { status: 500 });
+    }
+  }
+
+  let client: PoolClient | null = null;
+  let transactionStarted = false;
+
   try {
     const user = await getSessionUser();
     if (!user) {
@@ -196,27 +265,51 @@ export async function DELETE(
       return NextResponse.json({ ok: false, error: "Invalid product ID" }, { status: 400 });
     }
 
-    const result = await pool.query(
-      `
-      UPDATE products
-      SET is_active = FALSE
-      WHERE id = $1
-      RETURNING id, slug, title, is_active
-      `,
+    client = await pool.connect();
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const product = await client.query(
+      "SELECT id, title FROM products WHERE id = $1 FOR UPDATE",
       [productId]
     );
 
-    if (result.rowCount === 0) {
+    if (product.rowCount === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
       return NextResponse.json({ ok: false, error: "Product not found" }, { status: 404 });
     }
 
+    await client.query("DELETE FROM product_images WHERE product_id = $1", [productId]);
+    await client.query("DELETE FROM product_variants WHERE product_id = $1", [productId]);
+    await client.query("DELETE FROM products WHERE id = $1", [productId]);
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
     return NextResponse.json({
       ok: true,
-      message: "Product removed from the storefront. Its order history is preserved.",
-      product: result.rows[0],
+      message: "Product permanently deleted. Existing order snapshots were preserved."
     });
   } catch (error) {
-    console.error("Admin product removal error:", error);
-    return NextResponse.json({ ok: false, error: "Unable to remove product" }, { status: 500 });
+    if (client && transactionStarted) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Permanent product deletion rollback failed:", rollbackError);
+      }
+    }
+
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "23503") {
+      return NextResponse.json(
+        { ok: false, error: "Permanent deletion blocked because another record depends on this product. Archive it instead." },
+        { status: 409 }
+      );
+    }
+
+    console.error("Admin permanent product deletion error:", error);
+    return NextResponse.json({ ok: false, error: "Unable to permanently delete product" }, { status: 500 });
+  } finally {
+    client?.release();
   }
 }

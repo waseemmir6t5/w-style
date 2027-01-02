@@ -114,7 +114,7 @@ export default function TrackOrderPage() {
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">
               Enter your order number and the phone number used at checkout to
-              check your Cash on Delivery order.
+              check your order and payment status.
             </p>
           </div>
         </header>
@@ -200,7 +200,17 @@ export default function TrackOrderPage() {
 
         {data && (
           <section aria-live="polite">
-            <OrderReceiptCard order={data.order} items={data.items} />
+            <OrderReceiptCard
+              order={data.order}
+              items={data.items}
+              paymentDetails={data.order.payment_account_title_snapshot && data.order.payment_account_identifier_snapshot
+                ? {
+                    account_title: data.order.payment_account_title_snapshot,
+                    account_identifier: data.order.payment_account_identifier_snapshot,
+                    instructions: data.order.payment_instructions_snapshot ?? "",
+                  }
+                : undefined}
+            />
           </section>
         )}
 
@@ -220,10 +230,10 @@ export default function TrackOrderPage() {
             <ShieldCheck size={19} className="mt-0.5 shrink-0 text-[var(--accent)]" />
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
-                Cash on delivery
+                Payment status
               </p>
               <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
-                Pay when your order arrives at your doorstep.
+                Track whether your payment is due on delivery or awaiting store verification.
               </p>
             </div>
           </div>

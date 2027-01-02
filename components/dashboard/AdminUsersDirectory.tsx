@@ -14,6 +14,7 @@ interface AdminUser {
   email: string;
   phone: string | null;
   role: UserRole;
+  email_verified_at?: string | null;
   created_at: string;
 }
 
@@ -24,8 +25,8 @@ interface UsersResponse {
 }
 
 const DEMO_USERS: AdminUser[] = [
-  { id: 11, name: "Ayaan Demo", email: "ayaan@example.com", phone: "0300-0000011", role: "customer", created_at: "2026-12-10T00:00:00.000Z" },
-  { id: 12, name: "Hamza Sample", email: "hamza@example.com", phone: "0300-0000012", role: "customer", created_at: "2026-12-08T00:00:00.000Z" },
+  { id: 11, name: "Ayaan Demo", email: "ayaan@example.com", phone: "0300-0000011", role: "customer", email_verified_at: "2026-12-10T00:00:00.000Z", created_at: "2026-12-10T00:00:00.000Z" },
+  { id: 12, name: "Hamza Sample", email: "hamza@example.com", phone: "0300-0000012", role: "customer", email_verified_at: "2026-12-08T00:00:00.000Z", created_at: "2026-12-08T00:00:00.000Z" },
   { id: 13, name: "Bilal Preview", email: "bilal@example.com", phone: null, role: "customer", created_at: "2026-12-05T00:00:00.000Z" },
   { id: 14, name: "Demo Moderator", email: "moderator@example.com", phone: null, role: "admin", created_at: "2026-11-28T00:00:00.000Z" },
 ];
@@ -47,7 +48,6 @@ export function AdminUsersDirectory({
   const [roleDraft, setRoleDraft] = useState<UserRole>("customer");
   const [reason, setReason] = useState("");
   const [confirmedRoleChange, setConfirmedRoleChange] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -99,50 +99,18 @@ export function AdminUsersDirectory({
   }
 
   async function saveRole() {
-    if (!selectedUser || selectedUser.id === adminUserId || roleDraft === selectedUser.role) return;
+    if (!demoMode || !selectedUser || selectedUser.id === adminUserId || roleDraft === selectedUser.role) return;
     if (reason.trim().length < 3) {
       setError("Enter a short reason before changing a user's role.");
       return;
     }
-    if (demoMode) {
-      const updatedUser = { ...selectedUser, role: roleDraft };
-      setUsers((current) => current.map((user) => user.id === updatedUser.id ? updatedUser : user));
-      setSelectedUser(updatedUser);
-      setNotice("Sample account role updated in this preview only.");
-      setReason("");
-      setConfirmedRoleChange(false);
-      setError("");
-      return;
-    }
-    setBusy(true);
+    const updatedUser = { ...selectedUser, role: roleDraft };
+    setUsers((current) => current.map((user) => user.id === updatedUser.id ? updatedUser : user));
+    setSelectedUser(updatedUser);
+    setNotice("Sample account role updated in this preview only.");
+    setReason("");
+    setConfirmedRoleChange(false);
     setError("");
-    setNotice("");
-    try {
-      const response = await fetch("/api/admin/users", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user_id: selectedUser.id, role: roleDraft }),
-      });
-      const data = (await response.json()) as {
-        ok?: boolean;
-        user?: Pick<AdminUser, "id" | "name" | "email" | "role">;
-        error?: string;
-      };
-      if (!response.ok || data.ok !== true || !data.user) {
-        throw new Error(data.error || "The role could not be updated.");
-      }
-      setUsers((current) => current.map((user) =>
-        user.id === data.user!.id ? { ...user, ...data.user } : user
-      ));
-      setSelectedUser((current) => current ? { ...current, role: data.user!.role } : current);
-      setNotice("Role updated by the existing admin API. Reason notes are not stored by the current system.");
-      setReason("");
-      setConfirmedRoleChange(false);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The role could not be updated.");
-    } finally {
-      setBusy(false);
-    }
   }
 
   function setDemoStatus(nextStatus: DemoStatus) {
@@ -200,7 +168,7 @@ export function AdminUsersDirectory({
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <thead className="border-b border-[var(--line)] bg-[var(--surface)] text-[10px] uppercase tracking-wider text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Demo status</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3">Orders / spend</th><th className="px-4 py-3 text-right">Details</th>
+                  <th className="px-4 py-3">User</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Email verification</th><th className="px-4 py-3">Demo status</th><th className="px-4 py-3">Joined</th><th className="px-4 py-3">Orders / spend</th><th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
@@ -208,6 +176,7 @@ export function AdminUsersDirectory({
                   <tr key={user.id}>
                     <td className="px-4 py-3"><p className="font-semibold">{user.name}</p><p className="mt-1 text-xs text-[var(--muted)]">{user.email}</p></td>
                     <td className="px-4 py-3"><span className="border border-[var(--line)] px-2 py-1 text-[10px] font-bold uppercase">{user.role}</span></td>
+                    <td className="px-4 py-3"><span className={`text-xs font-semibold ${user.email_verified_at ? "text-emerald-800" : "text-amber-800"}`}>{user.email_verified_at ? "Verified" : "Not verified"}</span></td>
                     <td className="px-4 py-3"><span className="text-xs font-semibold">{demoStatuses[user.id] ?? "Active"} <span className="font-normal text-[var(--muted)]">(demo)</span></span></td>
                     <td className="px-4 py-3 text-xs text-[var(--muted)]">{String(user.created_at).slice(0, 10)}</td>
                     <td className="px-4 py-3 text-xs text-[var(--muted)]">Not provided</td>
@@ -225,7 +194,7 @@ export function AdminUsersDirectory({
                   <span className="shrink-0 border border-[var(--line)] px-2 py-1 text-[10px] font-bold uppercase">{user.role}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[var(--muted)]">{demoStatuses[user.id] ?? "Active"} · demo</span>
+                  <span className="text-xs text-[var(--muted)]">{user.email_verified_at ? "Email verified" : "Email not verified"} · {demoStatuses[user.id] ?? "Active"} demo status</span>
                   <button type="button" onClick={() => openUser(user)} className="min-h-11 border border-[var(--line)] px-3 text-xs font-semibold">Manage user</button>
                 </div>
               </article>
@@ -245,16 +214,27 @@ export function AdminUsersDirectory({
           </div>
           <dl className="mt-5 grid gap-3 border-y border-[var(--line)] py-4 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-[var(--muted)]">Email</dt><dd className="mt-1 break-all font-medium">{selectedUser.email}</dd></div>
+            <div><dt className="text-xs text-[var(--muted)]">Email verification</dt><dd className="mt-1 font-medium">{selectedUser.email_verified_at ? `Verified · ${String(selectedUser.email_verified_at).slice(0, 10)}` : "Not verified"}</dd></div>
             <div><dt className="text-xs text-[var(--muted)]">Phone</dt><dd className="mt-1 font-medium">{selectedUser.phone || "Not provided"}</dd></div>
             <div><dt className="text-xs text-[var(--muted)]">Joined</dt><dd className="mt-1 font-medium">{String(selectedUser.created_at).slice(0, 10)}</dd></div>
             <div><dt className="text-xs text-[var(--muted)]">Orders & spend</dt><dd className="mt-1 font-medium">Not returned by current user API</dd></div>
           </dl>
           <label className="mt-5 block space-y-2 text-xs font-semibold">Account role
-            <select value={roleDraft} onChange={(event) => setRoleDraft(event.target.value as UserRole)} disabled={selectedUser.id === adminUserId || busy} className="min-h-11 w-full border border-[var(--line)] bg-[var(--surface-elevated)] px-3 text-sm disabled:opacity-60">
-              <option value="customer">Customer</option><option value="admin">Admin</option>
-            </select>
+            {demoMode ? (
+              <select value={roleDraft} onChange={(event) => setRoleDraft(event.target.value as UserRole)} className="min-h-11 w-full border border-[var(--line)] bg-[var(--surface-elevated)] px-3 text-sm">
+                <option value="customer">Customer</option><option value="admin">Admin</option>
+              </select>
+            ) : (
+              <span className="block min-h-11 border border-[var(--line)] bg-[var(--surface)] px-3 py-3 text-sm">
+                {selectedUser.role === "admin" ? "Owner admin" : "Customer"}
+              </span>
+            )}
           </label>
-          {selectedUser.id === adminUserId ? (
+          {!demoMode ? (
+            <p className="mt-2 text-xs text-[var(--muted)]">
+              This store has one owner admin. Role changes are provisioned out of band; account suspension is not implemented.
+            </p>
+          ) : selectedUser.id === adminUserId ? (
             <p className="mt-2 text-xs text-[var(--muted)]">Your current admin account cannot change its own role here.</p>
           ) : (
             <div className="mt-3 space-y-2">
@@ -264,8 +244,8 @@ export function AdminUsersDirectory({
                 <input type="checkbox" checked={confirmedRoleChange} onChange={(event) => setConfirmedRoleChange(event.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
                 Confirm this role change
               </label>
-              <button type="button" onClick={() => void saveRole()} disabled={busy || roleDraft === selectedUser.role || !confirmedRoleChange} className="btn-primary min-h-11 w-full disabled:opacity-50">
-                <ShieldCheck size={16} aria-hidden="true" /> {busy ? "Updating role..." : demoMode ? "Save demo role" : "Save role using existing API"}
+              <button type="button" onClick={() => void saveRole()} disabled={roleDraft === selectedUser.role || !confirmedRoleChange} className="btn-primary min-h-11 w-full disabled:opacity-50">
+                <ShieldCheck size={16} aria-hidden="true" /> Save demo role
               </button>
               <div className="grid grid-cols-3 gap-2 border-t border-[var(--line)] pt-3">
                 {(["Active", "Flagged", "Suspended"] as const).map((status) => (
@@ -279,7 +259,7 @@ export function AdminUsersDirectory({
           )}
           {notice && <p role="status" className="mt-3 text-xs text-emerald-900">{notice}</p>}
           {error && <p role="alert" className="mt-3 text-xs text-red-900">{error}</p>}
-          <p className="mt-4 flex items-center gap-2 text-[10px] text-[var(--muted)]"><ShieldCheck size={14} aria-hidden="true" /> {demoMode ? "All listed accounts are fictional preview data." : "User records are visible only after existing server-side admin authorization."}</p>
+          <p className="mt-4 flex items-center gap-2 text-[10px] text-[var(--muted)]"><ShieldCheck size={14} aria-hidden="true" /> {demoMode ? "All listed accounts are fictional preview data." : "User records are visible only to the single server-authorized owner admin."}</p>
         </RunwayDialog>
       )}
     </section>

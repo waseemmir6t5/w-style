@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCart } from "./CartProvider";
 import { BagIcon, SearchIcon, UserIcon } from "./Icons";
@@ -43,6 +43,9 @@ export function SiteHeader() {
 
   const [user, setUser] = useState<SessionUser | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const router = useRouter();
 
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileNavigationRef = useRef<HTMLDivElement>(null);
@@ -140,6 +143,30 @@ export function SiteHeader() {
       : "Account"
     : "Login";
 
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
+    try {
+      const response = await fetch("/api/auth/logout", {
+        method: "POST",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout failed. Please try again.");
+      }
+
+      setUser(null);
+      setAccountMenuOpen(false);
+      router.push("/login");
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      setLoggingOut(false);
+    }
+  }
+
   function isActive(href: string) {
     if (href === "/products") {
       return pathname === "/products";
@@ -193,17 +220,96 @@ export function SiteHeader() {
             </button>
 
             {/* ACCOUNT */}
-            <Link
-              href={accountHref}
-              aria-label={visibleUser ? "Open account" : "Sign in"}
-              className="icon-button flex items-center gap-1.5 text-[var(--ink)] transition-opacity hover:opacity-60"
-            >
-              <UserIcon className="h-5 w-5" />
+            <div className="relative">
+              {visibleUser ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((open) => !open)}
+                    aria-label="Open account settings"
+                    aria-expanded={accountMenuOpen}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--surface)] text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+                  >
+                    {(visibleUser.name.trim().charAt(0) || "U").toUpperCase()}
+                  </button>
 
-              <span className="hidden text-[11px] font-medium sm:inline">
-                {accountLabel}
-              </span>
-            </Link>
+                  {accountMenuOpen && (
+                    <div className="absolute right-0 top-full z-50 mt-3 w-56 border border-[var(--line)] bg-[var(--surface)] p-2 shadow-xl">
+                      <div className="border-b border-[var(--line)] px-3 py-3">
+                        <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                          {visibleUser.name}
+                        </p>
+                        <p className="mt-1 truncate text-xs text-[var(--muted)]">
+                          {visibleUser.email}
+                        </p>
+                        <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-[var(--muted)]">
+                          {visibleUser.role}
+                        </p>
+                      </div>
+
+                      <div className="py-1">
+                        {visibleUser.role === "admin" ? (
+                          <Link
+                            href="/admin"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="block px-3 py-2.5 text-xs font-medium hover:bg-[var(--surface-soft)]"
+                          >
+                            Admin Dashboard
+                          </Link>
+                        ) : (
+                          <>
+                            <Link
+                              href="/dashboard"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="block px-3 py-2.5 text-xs font-medium hover:bg-[var(--surface-soft)]"
+                            >
+                              My Account
+                            </Link>
+                            <Link
+                              href="/track-order"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="block px-3 py-2.5 text-xs font-medium hover:bg-[var(--surface-soft)]"
+                            >
+                              Track Order
+                            </Link>
+                          </>
+                        )}
+
+                        <Link
+                          href="/forgot-password"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="block px-3 py-2.5 text-xs font-medium hover:bg-[var(--surface-soft)]"
+                        >
+                          Password Reset
+                        </Link>
+                      </div>
+
+                      <div className="border-t border-[var(--line)] pt-1">
+                        <button
+                          type="button"
+                          onClick={() => void handleLogout()}
+                          disabled={loggingOut}
+                          className="w-full px-3 py-2.5 text-left text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        >
+                          {loggingOut ? "Signing out..." : "Logout"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Link
+                  href={accountHref}
+                  aria-label="Sign in"
+                  className="icon-button flex items-center gap-1.5 text-[var(--ink)] transition-opacity hover:opacity-60"
+                >
+                  <UserIcon className="h-5 w-5" />
+                  <span className="hidden text-[11px] font-medium sm:inline">
+                    {accountLabel}
+                  </span>
+                </Link>
+              )}
+            </div>
 
             {/* SHOPPING BAG */}
             {pathname !== "/admin-preview" && (

@@ -26,8 +26,8 @@ export async function GET() {
 
     const result = await pool.query(
       `
-      SELECT id, slug, name, description, image_url, sort_order
-      FROM categories
+      SELECT id, slug, name, description, image_url, sort_order, is_active
+FROM categories
       ORDER BY sort_order ASC, name ASC
       `
     );
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       `
       INSERT INTO categories (slug, name, description, image_url, sort_order)
       VALUES ($1, $2, $3, $4, $5)
-      RETURNING id, slug, name, description, image_url, sort_order
+      RETURNING id, slug, name, description, image_url, sort_order, is_active
       `,
       [
         data.slug,

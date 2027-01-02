@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 
 export async function GET(
@@ -14,7 +14,9 @@ export async function GET(
       p.price_pkr, p.compare_at_pkr, p.badge, p.is_featured, p.is_active
     FROM products p
     LEFT JOIN categories c ON c.id = p.category_id
-    WHERE p.slug = $1 AND p.is_active = TRUE
+    WHERE p.slug = $1
+      AND p.is_active = TRUE
+      AND (p.category_id IS NULL OR c.is_active = TRUE)
     LIMIT 1
     `,
     [slug]

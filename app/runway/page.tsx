@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { RunwayExperience } from "@/components/runway/RunwayExperience";
+import { VirtualTryOnExperience } from "@/components/runway/VirtualTryOnExperience";
 
 export const metadata: Metadata = {
-  title: "Try the Look",
+  title: "Runway Outfit Builder",
   description:
-    "Explore six W-Style outfit ideas, see each piece up close, and save a local styling shortlist.",
+    "Build a W-Style look and view selected catalog product photos together in an animated studio.",
 };
 
 export default function RunwayPage() {
-  return <RunwayExperience />;
+  return <VirtualTryOnExperience />;
 }

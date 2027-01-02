@@ -18,12 +18,12 @@ export default function PoliciesPage() {
             W-Style / Customer Information
           </p>
           <h1 className="max-w-2xl text-3xl font-black leading-tight tracking-tight text-[var(--ink)] sm:text-5xl">
-            Shipping, COD & Exchange Policy
+            Shipping, Payments & Exchange Policy
             <span className="text-[var(--accent)]">.</span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[var(--muted)]">
-            Important information about delivery charges, payment on delivery
-            and eligible size exchanges for your W-Style orders.
+            Important information about delivery charges, available payment
+            methods and eligible size exchanges for your W-Style orders.
           </p>
         </header>
 
@@ -38,9 +38,9 @@ export default function PoliciesPage() {
           <div className="border border-[var(--line-strong)] bg-[var(--surface-elevated)] p-5">
             <CreditCard size={22} className="mb-4 text-[var(--accent)]" />
             <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
-              Cash on Delivery
+              COD & Transfers
             </p>
-            <p className="mt-1 text-xs text-[var(--muted)]">Pay when your order arrives</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">Choose an available checkout method</p>
           </div>
           <div className="border border-[var(--line-strong)] bg-[var(--surface-elevated)] p-5">
             <RefreshCw size={22} className="mb-4 text-[var(--accent)]" />
@@ -62,16 +62,29 @@ export default function PoliciesPage() {
                   Payment & Delivery
                 </p>
                 <h2 className="text-xl font-black tracking-tight text-[var(--ink)]">
-                  Cash on Delivery (COD)
+                  Payment Methods
                 </h2>
               </div>
             </div>
 
             <p className="text-sm leading-7 text-[var(--muted)]">
-              Orders across Pakistan are dispatched with Cash on Delivery.
-              Orders of PKR 6,000 or above ship free; orders below PKR 6,000
-              carry a flat PKR 250 delivery charge.
+              Cash on Delivery is available. The owner may also enable bank
+              transfer, EasyPaisa, NayaPay, JazzCash or SadaPay. Only methods
+              configured for the store appear at checkout.
             </p>
+
+            <div className="mt-5 border-l-2 border-[var(--accent)] bg-[var(--bg)] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+                Manual transfer verification
+              </p>
+              <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+                For a bank or wallet transfer, use the recipient details shown
+                at checkout and enter the transaction reference. The store
+                owner verifies the payment before the order is confirmed for
+                dispatch. This is not an automatic payment gateway. Never share
+                your PIN or one-time password.
+              </p>
+            </div>
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="bg-[var(--bg)] p-4">

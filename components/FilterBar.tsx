@@ -4,13 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 type Option = [string, string];
-const HEX: Record<string, string> = { Black: "#111111", White: "#ffffff", Navy: "#1e2a44", Blue: "#3b5b8c", Brown: "#6b4226", Olive: "#556b2f", Grey: "#888888", Assorted: "#c9c9c9" };
 
 export function FilterBar(props: {
   action: string;
   values: { q: string; size: string; color: string; price: string; sort: string; sale: boolean; stock: boolean };
   sizes: string[];
-  colors: string[];
+  colors: Array<{ name: string; hex: string }>;
   prices: Option[];
   sorts: Option[];
 }) {
@@ -162,19 +161,19 @@ export function FilterBar(props: {
                   <p className="mt-1 text-[11px] text-[var(--muted)]">Find the shade that feels right.</p>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-4">
-                  {props.colors.map((c) => (
+                  {props.colors.map(({ name, hex }) => (
                     <button
-                      key={c}
+                      key={name}
                       type="button"
-                      aria-pressed={v.color === c}
-                      onClick={() => go({ color: v.color === c ? "" : c })}
+                      aria-pressed={v.color === name}
+                      onClick={() => go({ color: v.color === name ? "" : name })}
                       className="flex w-14 flex-col items-center gap-2 text-[10px] font-semibold text-[var(--muted)] transition-colors hover:text-[var(--accent)]"
                     >
                       <span
-                        style={{ backgroundColor: HEX[c] || "#c9c9c9" }}
-                        className={"h-9 w-9 rounded-full border border-[var(--line-strong)] transition-all duration-200 hover:scale-110 " + (v.color === c ? "ring-2 ring-[var(--accent)] ring-offset-2" : "")}
+                        style={{ backgroundColor: hex }}
+                        className={"h-9 w-9 rounded-full border border-[var(--line-strong)] transition-all duration-200 hover:scale-110 " + (v.color === name ? "ring-2 ring-[var(--accent)] ring-offset-2" : "")}
                       />
-                      {c}
+                      {name}
                     </button>
                   ))}
                 </div>

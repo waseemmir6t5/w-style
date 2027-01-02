@@ -16,7 +16,10 @@ export default async function AdminPage() {
   const [ordersRes, variantsRes] = await Promise.all([
     pool.query<AdminOrderRow>(
       `
-      SELECT id, order_number, customer_name, phone, city, address, total_pkr, status, created_at
+      SELECT id, order_number, customer_name, phone, city, address, total_pkr,
+             payment_method, payment_status, payment_reference,
+             payment_account_title_snapshot, payment_account_identifier_snapshot,
+             status, created_at
       FROM orders
       ORDER BY created_at DESC
       LIMIT 200

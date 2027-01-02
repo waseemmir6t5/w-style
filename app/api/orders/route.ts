@@ -1,8 +1,12 @@
-﻿import crypto from "crypto";
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import {
+  getPaymentReferenceError,
+  TRANSFER_METHOD_CODES,
+} from "@/lib/payments";
 
 const createOrderSchema = z.object({
   customer_name: z.string().trim().min(2).max(140),
@@ -11,6 +15,8 @@ const createOrderSchema = z.object({
   city: z.string().trim().min(2).max(80),
   address: z.string().trim().min(6).max(500),
   notes: z.string().trim().max(500).optional().or(z.literal("")),
+  payment_method: z.enum(["COD", ...TRANSFER_METHOD_CODES]).default("COD"),
+  payment_reference: z.string().trim().max(120).optional().or(z.literal("")),
   items: z
     .array(
       z.object({
@@ -32,7 +38,10 @@ export async function GET() {
   const res = await pool.query(
     `
     SELECT id, order_number, customer_name, phone, email, city, address,
-           subtotal_pkr, shipping_pkr, total_pkr, payment_method, status, created_at
+           subtotal_pkr, shipping_pkr, total_pkr, payment_method, payment_status,
+           payment_reference, payment_account_title_snapshot,
+           payment_account_identifier_snapshot, payment_instructions_snapshot,
+           status, created_at
     FROM orders
     WHERE user_id = $1
     ORDER BY created_at DESC
@@ -66,6 +75,46 @@ export async function POST(req: NextRequest) {
   try {
     await client.query("BEGIN");
     transactionStarted = true;
+
+    const paymentMethod = parsed.data.payment_method;
+    const paymentReference = parsed.data.payment_reference?.trim() || null;
+    let paymentAccountTitle: string | null = null;
+    let paymentAccountIdentifier: string | null = null;
+    let paymentInstructions: string | null = null;
+    const paymentStatus = paymentMethod === "COD" ? "due_on_delivery" : "awaiting_verification";
+    const paymentReferenceError = getPaymentReferenceError(paymentMethod, paymentReference);
+    if (paymentReferenceError) {
+      await client.query("ROLLBACK");
+      return NextResponse.json(
+        { ok: false, error: paymentReferenceError },
+        { status: 400 }
+      );
+    }
+
+    if (paymentMethod !== "COD") {
+      const methodRes = await client.query<{
+        account_title: string;
+        account_identifier: string;
+        instructions: string;
+      }>(
+        `SELECT account_title, account_identifier, instructions
+         FROM payment_method_settings
+         WHERE method_code = $1 AND is_enabled = TRUE
+         FOR SHARE`,
+        [paymentMethod]
+      );
+      const enabledMethod = methodRes.rows[0];
+      if (!enabledMethod) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { ok: false, error: "That payment method is not currently available." },
+          { status: 400 }
+        );
+      }
+      paymentAccountTitle = enabledMethod.account_title;
+      paymentAccountIdentifier = enabledMethod.account_identifier;
+      paymentInstructions = enabledMethod.instructions;
+    }
 
     const shippingSettingsRes = await client.query<{
       free_shipping_enabled: boolean;
@@ -119,22 +168,50 @@ export async function POST(req: NextRequest) {
         title: string;
         price_pkr: number;
         is_active: boolean;
+        category_id: number | null;
       }>(
         `
-        SELECT pv.id AS variant_id, pv.sku, pv.size, pv.color, pv.stock_qty,
-               p.title, p.price_pkr, p.is_active
+        SELECT
+          pv.id AS variant_id,
+          pv.sku,
+          pv.size,
+          pv.color,
+          pv.stock_qty,
+          p.title,
+          p.price_pkr,
+          p.is_active,
+          p.category_id
         FROM product_variants pv
         JOIN products p ON p.id = pv.product_id
         WHERE pv.id = $1
-        FOR UPDATE
+        FOR UPDATE OF pv, p
         `,
         [variantId]
       );
 
       const v = vRes.rows[0];
+
       if (!v || !v.is_active) {
         await client.query("ROLLBACK");
-        return NextResponse.json({ ok: false, error: "One of the items is unavailable." }, { status: 400 });
+        return NextResponse.json(
+          { ok: false, error: "One of the items is unavailable." },
+          { status: 400 }
+        );
+      }
+
+      if (v.category_id !== null) {
+        const categoryRes = await client.query<{ is_active: boolean }>(
+          `SELECT is_active FROM categories WHERE id = $1 FOR SHARE`,
+          [v.category_id]
+        );
+
+        if (!categoryRes.rows[0]?.is_active) {
+          await client.query("ROLLBACK");
+          return NextResponse.json(
+            { ok: false, error: "One of the items is unavailable." },
+            { status: 400 }
+          );
+        }
       }
       if (v.stock_qty < qty) {
         await client.query("ROLLBACK");
@@ -181,16 +258,26 @@ export async function POST(req: NextRequest) {
       shipping_pkr: number;
       total_pkr: number;
       payment_method: string;
+      payment_status: string;
+      payment_reference: string | null;
+      payment_account_title_snapshot: string | null;
+      payment_account_identifier_snapshot: string | null;
+      payment_instructions_snapshot: string | null;
       status: string;
       created_at: string;
     }>(
       `
       INSERT INTO orders (
         order_number, user_id, customer_name, phone, email, city, address, notes,
-        subtotal_pkr, shipping_pkr, total_pkr, payment_method, status
+        subtotal_pkr, shipping_pkr, total_pkr, payment_method, payment_status,
+        payment_reference, payment_account_title_snapshot,
+        payment_account_identifier_snapshot, payment_instructions_snapshot, status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'COD', 'pending')
-      RETURNING id, order_number, customer_name, city, subtotal_pkr, shipping_pkr, total_pkr, payment_method, status, created_at
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'pending')
+      RETURNING id, order_number, customer_name, city, subtotal_pkr, shipping_pkr,
+                total_pkr, payment_method, payment_status, payment_reference,
+                payment_account_title_snapshot, payment_account_identifier_snapshot,
+                payment_instructions_snapshot, status, created_at
       `,
       [
         orderNumber,
@@ -204,6 +291,12 @@ export async function POST(req: NextRequest) {
         subtotalPkr,
         shippingPkr,
         totalPkr,
+        paymentMethod,
+        paymentStatus,
+        paymentReference,
+        paymentAccountTitle,
+        paymentAccountIdentifier,
+        paymentInstructions,
       ]
     );
 
@@ -247,10 +340,8 @@ export async function POST(req: NextRequest) {
     }
 
     console.error("Order creation failed:", err);
-    return NextResponse.json({ ok: false, error: "Could not place COD order." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "Could not place order." }, { status: 500 });
   } finally {
     client.release();
   }
 }
-
-

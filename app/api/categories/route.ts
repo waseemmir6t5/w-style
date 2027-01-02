@@ -7,6 +7,7 @@ export async function GET() {
       `
       SELECT id, slug, name, description, image_url, sort_order
       FROM categories
+      WHERE is_active = TRUE
       ORDER BY sort_order ASC, name ASC
       `
     );

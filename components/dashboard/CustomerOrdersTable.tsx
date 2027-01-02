@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { OrderSummary } from "@/types/store";
+import { getPaymentMethodLabel } from "@/lib/payments";
 
 function statusStyle(status: string) {
   switch (status.toLowerCase()) {
@@ -53,7 +54,8 @@ export function CustomerOrdersTable({ orders }: { orders: OrderSummary[] }) {
             <tr>
               <th className="px-5 py-4 font-semibold">Order</th>
               <th className="px-5 py-4 font-semibold">City</th>
-              <th className="px-5 py-4 font-semibold">COD Total</th>
+              <th className="px-5 py-4 font-semibold">Payment</th>
+              <th className="px-5 py-4 font-semibold">Total</th>
               <th className="px-5 py-4 font-semibold">Status</th>
               <th className="px-5 py-4 text-right font-semibold">Action</th>
             </tr>
@@ -63,6 +65,10 @@ export function CustomerOrdersTable({ orders }: { orders: OrderSummary[] }) {
               <tr key={order.id} className="transition-colors hover:bg-[var(--stone)]/50">
                 <td className="px-5 py-4 font-semibold">{order.order_number}</td>
                 <td className="px-5 py-4 text-[var(--muted)]">{order.city}</td>
+                <td className="px-5 py-4">
+                  <p className="font-medium">{getPaymentMethodLabel(order.payment_method)}</p>
+                  <p className="mt-1 text-[10px] capitalize text-[var(--muted)]">{order.payment_status.replaceAll("_", " ")}</p>
+                </td>
                 <td className="px-5 py-4 font-semibold tabular-nums">
                   PKR {order.total_pkr.toLocaleString("en-PK")}
                 </td>
@@ -102,6 +108,7 @@ export function CustomerOrdersTable({ orders }: { orders: OrderSummary[] }) {
             <div className="mt-4 flex items-end justify-between gap-3 border-t border-[var(--line)] pt-3">
               <div>
                 <p className="text-xs text-[var(--muted)]">{order.city}</p>
+                <p className="mt-1 text-[10px] font-medium">{getPaymentMethodLabel(order.payment_method)} · {order.payment_status.replaceAll("_", " ")}</p>
                 <p className="mt-1 text-sm font-bold tabular-nums">
                   PKR {order.total_pkr.toLocaleString("en-PK")}
                 </p>

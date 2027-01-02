@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
@@ -7,7 +7,10 @@ export async function GET(req: NextRequest) {
   const q = (searchParams.get("q") || "").trim();
   const sort = (searchParams.get("sort") || "featured").trim().toLowerCase();
 
-  const where: string[] = ["p.is_active = TRUE"];
+  const where: string[] = [
+    "p.is_active = TRUE",
+    "(p.category_id IS NULL OR c.is_active = TRUE)",
+  ];
   const params: unknown[] = [];
 
   if (collection && collection !== "all" && collection !== "featured") {

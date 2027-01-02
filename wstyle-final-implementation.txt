@@ -1,0 +1,1695 @@
+ W-STYLE FINAL IMPLEMENTATION CONTEXT 
+
+========== components/dashboard/AdminProductManager.tsx | Lines 430-540 ==========
+          } else {
+            setImages((current) => [
+              ...current,
+              {
+                url: data.image.secure_url,
+                alt_text: form.title.trim() || "W-Style product",
+              },
+            ]);
+          }
+
+          uploadedCount++;
+        } catch {
+          failedFiles.push(file.name);
+        }
+      }
+
+      if (uploadedCount > 0) {
+        setMessage(`${uploadedCount} image(s) uploaded successfully.`);
+      }
+
+      if (failedFiles.length > 0) {
+        setError(`Could not upload: ${failedFiles.join(", ")}`);
+      }
+    } finally {
+      setUploading(false);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      if (categoryFileInputRef.current) {
+        categoryFileInputRef.current.value = "";
+      }
+    }
+  }
+
+  function moveImage(index: number, direction: -1 | 1) {
+    setImages((current) => {
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= current.length) return current;
+
+      const updated = [...current];
+      [updated[index], updated[nextIndex]] = [
+        updated[nextIndex],
+        updated[index],
+      ];
+      return updated;
+    });
+  }
+
+  function removeImage(index: number) {
+    setImages((current) => current.filter((_, i) => i !== index));
+  }
+
+  async function saveCategory(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    const payload = {
+      name: categoryName.trim(),
+      slug: categorySlug.trim(),
+      description: categoryDescription.trim() || null,
+      image_url: categoryImageUrl || null,
+    };
+
+    try {
+      if (demoMode) {
+        const existingCategory = categories.find((item) => item.id === editingCategoryId);
+        const category: Category = {
+          id: editingCategoryId ?? Date.now(),
+          ...payload,
+          is_active: existingCategory?.is_active ?? true,
+        };
+        setCategories((current) => editingCategoryId
+          ? current.map((item) => item.id === editingCategoryId ? category : item)
+          : [...current, category]);
+        setMessage(editingCategoryId
+          ? "Demo category updated locally. It is not visible in the live storefront."
+          : "Demo category added locally. It is not visible in the live storefront.");
+      } else {
+        const response = await fetch(
+          editingCategoryId ? `/api/admin/categories/${editingCategoryId}` : "/api/admin/categories",
+          {
+          method: editingCategoryId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok || !data.category) {
+          throw new Error(data.error || "Category could not be saved.");
+        }
+
+        setCategories((current) => editingCategoryId
+          ? current.map((item) => item.id === editingCategoryId ? data.category : item)
+          : [...current, data.category]);
+        setMessage(editingCategoryId
+          ? "Category updated successfully."
+          : "Category created. It is now available in the storefront and product editor.");
+      }
+
+      resetCategoryForm();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to save category.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removeProduct(product: Product) {
+
+========== components/dashboard/AdminProductManager.tsx | Lines 600-750 ==========
+          description: product.description,
+          fabric_info: product.fabric_info,
+          care_info: product.care_info,
+          price_pkr: product.price_pkr,
+          compare_at_pkr: product.compare_at_pkr,
+          badge: product.badge,
+          is_featured: product.is_featured,
+          is_active: true,
+          images: product.images,
+          variants: product.variants || [],
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "Product could not be reactivated.");
+      }
+
+      setProducts((current) =>
+        current.map((item) =>
+          item.id === product.id ? { ...item, is_active: true } : item
+        )
+      );
+
+      setMessage("Product reactivated successfully.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to reactivate product.");
+    } finally {
+      setRestoringProductId(null);
+    }
+  }
+  async function updateCategoryStatus(category: Category, isActive: boolean) {
+    const actionLabel = isActive ? "Reactivate" : "Archive";
+
+    if (!window.confirm(
+      `${actionLabel} "${category.name}"? ${isActive
+        ? "The category can become visible on the storefront again."
+        : "The category and its products will be hidden from the storefront."}`
+    )) return;
+
+    setUpdatingCategoryId(category.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        setCategories((current) =>
+          current.map((item) =>
+            item.id === category.id ? { ...item, is_active: isActive } : item
+          )
+        );
+
+        setMessage(
+          isActive
+            ? "Demo category reactivated in this local preview only."
+            : "Demo category archived in this local preview only."
+        );
+        return;
+      }
+
+      const response = await fetch(`/api/admin/categories/${category.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: isActive }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok || !data.category) {
+        throw new Error(data.error || "Category status could not be updated.");
+      }
+
+      setCategories((current) =>
+        current.map((item) =>
+          item.id === category.id ? data.category : item
+        )
+      );
+
+      setMessage(
+        isActive
+          ? "Category reactivated successfully."
+          : "Category archived successfully."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update category status."
+      );
+    } finally {
+      setUpdatingCategoryId(null);
+    }
+  }
+  async function deleteCategory(category: Category) {
+    if (!window.confirm(
+      `PERMANENTLY delete "${category.name}"? This cannot be undone. Deletion must be blocked if products or promotions depend on this category.`
+    )) return;
+
+    setDeletingCategoryId(category.id);
+    setError("");
+    setMessage("");
+
+    try {
+      if (demoMode) {
+        if (products.some((product) => product.category_id === category.id)) {
+          throw new Error("Move the sample products to another category before deleting this category.");
+        }
+        setCategories((current) => current.filter((item) => item.id !== category.id));
+        setMessage("Demo category deleted from this local preview.");
+      } else {
+        const response = await fetch(`/api/admin/categories/${category.id}`, { method: "DELETE" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "Category could not be deleted.");
+        }
+        setCategories((current) => current.filter((item) => item.id !== category.id));
+        setMessage("Category deleted successfully.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete category.");
+    } finally {
+      setDeletingCategoryId(null);
+    }
+  }
+
+  async function createProduct(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      if (images.length === 0) {
+        throw new Error("Please upload at least one product image.");
+      }
+
+      if (variants.length === 0) {
+        throw new Error("Please add at least one product variant.");
+      }
+
+      const payload = {
+        category_id: form.category_id ? Number(form.category_id) : null,
+        slug: form.slug.trim(),
+        title: form.title.trim(),
+        subtitle: form.subtitle.trim() || null,
+        description: form.description.trim(),
+        fabric_info: form.fabric_info.trim() || null,
+        care_info: form.care_info.trim() || null,
+        price_pkr: Number(form.price_pkr),
+        compare_at_pkr: form.compare_at_pkr
+          ? Number(form.compare_at_pkr)
+          : null,
+
+========== components/dashboard/AdminProductManager.tsx | Lines 950-1250 ==========
+                type="button"
+                onClick={() => setCategoryImageUrl("")}
+                className="min-h-11 px-3 text-xs font-semibold text-[#a52d2d] underline underline-offset-4"
+              >
+                Remove cover image
+              </button>
+            </div>
+          )}
+          <div className="flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={resetCategoryForm}
+              className={buttonSecondary}
+            >
+              Cancel
+            </button>
+            <button type="submit" disabled={saving || uploading} className={buttonPrimary}>
+              {saving ? "Saving Category..." : editingCategoryId ? "Save Category Changes" : "Create Category"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {categories.length > 0 && (
+        <section className="space-y-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7" aria-label="Manage categories">
+          <SectionHeading
+            eyebrow="Collection Management"
+            title="Manage Categories"
+            description={demoMode
+              ? "Edit category details and cover images in this local preview."
+              : "Edit category names, URLs, descriptions, and the images shown on storefront collection tiles."}
+          />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#555b5e]">
+                <span>{categories.filter((category) => category.is_active).length} Active</span>
+                <span>{categories.filter((category) => !category.is_active).length} Archived</span>
+                <span>{categories.length} Total</span>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#45494d]">
+                <span>Show:</span>
+                <select
+                  value={categoryStatusFilter}
+                  onChange={(event) => setCategoryStatusFilter(event.target.value)}
+                  className={inputClass + " w-auto min-w-36"}
+                >
+                  <option value="all">All Categories</option>
+                  <option value="active">Active Only</option>
+                  <option value="archived">Archived Only</option>
+                </select>
+              </label>
+            </div>
+
+            {categories.filter((category) =>
+              categoryStatusFilter === "all" ||
+              (categoryStatusFilter === "active"
+                ? category.is_active
+                : !category.is_active)
+            ).length === 0 ? (
+              <div className="border border-dashed border-[#deded8] px-4 py-8 text-center text-sm text-[#777d81]">
+                No categories in this view.
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {categories
+                  .filter((category) =>
+                    categoryStatusFilter === "all" ||
+                    (categoryStatusFilter === "active"
+                      ? category.is_active
+                      : !category.is_active)
+                  )
+                  .map((category) => {
+                    const productCount = products.filter(
+                      (product) => product.category_id === category.id
+                    ).length;
+
+                    return (
+                      <article
+                        key={category.id}
+                        className="flex min-w-0 gap-3 border border-[#e7e7e1] p-3"
+                      >
+                        <div className="h-24 w-20 shrink-0 overflow-hidden bg-[#f1f1ed]">
+                          {category.image_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={category.image_url}
+                              alt={`${category.name} category cover`}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center px-2 text-center text-[10px] text-[#777d81]">
+                              No cover image
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="truncate text-sm font-bold text-[#17191b]">
+                                {category.name}
+                              </h4>
+                              <span
+                                className={
+                                  category.is_active
+                                    ? "border border-[#c9dfce] bg-[#f0faf3] px-2 py-1 text-[10px] font-semibold text-[#216638]"
+                                    : "border border-[#e5d8c5] bg-[#faf5ed] px-2 py-1 text-[10px] font-semibold text-[#805b27]"
+                                }
+                              >
+                                {category.is_active ? "Active" : "Archived"}
+                              </span>
+                            </div>
+
+                            <p className="truncate text-xs text-[#777d81]">
+                              /{category.slug}
+                            </p>
+                            <p className="mt-1 text-[10px] text-[#777d81]">
+                              {productCount} product(s)
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openCategoryEditor(category)}
+                              className={buttonSecondary}
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void updateCategoryStatus(category, !category.is_active)}
+                              disabled={
+                                updatingCategoryId === category.id ||
+                                deletingCategoryId === category.id
+                              }
+                              className={buttonSecondary}
+                            >
+                              {updatingCategoryId === category.id
+                                ? "Updating..."
+                                : category.is_active
+                                  ? "Archive"
+                                  : "Reactivate"}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void deleteCategory(category)}
+                              disabled={
+                                deletingCategoryId === category.id ||
+                                updatingCategoryId === category.id
+                              }
+                              className="min-h-11 border border-[#e5caca] px-3 py-2 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+                            >
+                              {deletingCategoryId === category.id
+                                ? "Deleting..."
+                                : "Permanently Delete"}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {message && (
+        <div className="border border-[#b9ddc4] bg-[#f0faf3] px-4 py-3 text-sm text-[#216638]">
+          {message}
+        </div>
+      )}
+
+      {error && (
+        <div className="border border-[#efc4c4] bg-[#fff5f5] px-4 py-3 text-sm text-[#a52d2d]">
+          {error}
+        </div>
+      )}
+
+      {formOpen && (
+        <form
+          onSubmit={createProduct}
+          className="space-y-7 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7"
+        >
+          <div className="flex flex-col justify-between gap-3 border-b border-[#e8e8e3] pb-5 sm:flex-row sm:items-start">
+            <SectionHeading
+              eyebrow={editingProductId ? "Catalogue Editor" : "New Catalogue Entry"}
+              title={editingProductId ? "Edit Product" : "Create Product"}
+              description={editingProductId
+                ? "Update product details, product photography, pricing and purchasable variants."
+                : "Add product information, photographs and purchasable variants."}
+            />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#777d81]">
+              Required fields marked by *
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            <SectionHeading
+              eyebrow="01 / Product Information"
+              title="Basic Details"
+              description="Product name, URL, category and customer-facing description."
+            />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Product Title *">
+                <input
+                  required
+                  minLength={2}
+                  maxLength={180}
+                  className={inputClass}
+                  placeholder="e.g. Premium Oxford Shirt"
+                  value={form.title}
+                  onChange={(event) => {
+                    const title = event.target.value;
+                    setForm((current) => ({
+                      ...current,
+                      title,
+                      slug:
+                        current.slug === "" ||
+                        current.slug === slugify(current.title)
+                          ? slugify(title)
+                          : current.slug,
+                    }));
+                  }}
+                />
+              </Field>
+
+              <Field label="Product URL Slug *">
+                <input
+                  required
+                  minLength={2}
+                  maxLength={140}
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                  className={inputClass}
+                  placeholder="premium-oxford-shirt"
+                  value={form.slug}
+                  onChange={(event) =>
+                    updateForm("slug", slugify(event.target.value))
+                  }
+                />
+              </Field>
+
+              <Field label="Category">
+                <select
+                  className={inputClass}
+                  value={form.category_id}
+                  onChange={(event) =>
+                    updateForm("category_id", event.target.value)
+                  }
+                >
+                  <option value="">Select category</option>
+                  {categories
+                    .filter((category) =>
+                      category.is_active || String(category.id) === form.category_id
+                    )
+                    .map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}{!category.is_active ? " (Archived)" : ""}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+
+              <Field label="Subtitle">
+                <input
+                  maxLength={220}
+                  className={inputClass}
+                  placeholder="Short product tagline"
+                  value={form.subtitle}
+                  onChange={(event) =>
+                    updateForm("subtitle", event.target.value)
+                  }
+                />
+              </Field>
+            </div>
+
+            <Field label="Product Description *">
+              <textarea
+                required
+                minLength={5}
+                rows={4}
+                className={inputClass}
+                placeholder="Describe the fit, style, construction and key product details..."
+                value={form.description}
+                onChange={(event) =>
+                  updateForm("description", event.target.value)
+                }
+              />
+            </Field>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Fabric Information">
+                <input
+                  maxLength={220}
+                  className={inputClass}
+                  placeholder="e.g. 100% Cotton"
+
+========== components/dashboard/AdminProductManager.tsx | Lines 1550-1810 ==========
+            </p>
+          </div>
+
+          <div className="border-t border-[#e8e8e3] pt-6">
+            <SectionHeading
+              eyebrow="05 / Store Visibility"
+              title="Publishing Settings"
+              description="Choose whether the product is visible in the storefront."
+            />
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="flex items-center justify-between gap-3 border border-[#e6e6e0] p-4">
+                <span>
+                  <span className="block text-sm font-semibold text-[#17191b]">
+                    Active Product
+                  </span>
+                  <span className="mt-1 block text-xs text-[#777d81]">
+                    Make this product available in the store.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={form.is_active}
+                  onChange={(event) =>
+                    updateForm("is_active", event.target.checked)
+                  }
+                  className="h-5 w-5 accent-[#141414]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-3 border border-[#e6e6e0] p-4">
+                <span>
+                  <span className="block text-sm font-semibold text-[#17191b]">
+                    Featured Product
+                  </span>
+                  <span className="mt-1 block text-xs text-[#777d81]">
+                    Highlight this product in featured sections.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={form.is_featured}
+                  onChange={(event) =>
+                    updateForm("is_featured", event.target.checked)
+                  }
+                  className="h-5 w-5 accent-[#141414]"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="flex flex-col-reverse justify-end gap-3 border-t border-[#e8e8e3] pt-5 sm:flex-row">
+            <button
+              type="button"
+              onClick={resetForm}
+              disabled={saving || uploading}
+              className={buttonSecondary}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving || uploading}
+              className={buttonPrimary}
+            >
+              {saving ? "Saving Product..." : editingProductId ? "Save Product Changes" : "Create Product"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="space-y-4 border border-[#e5e5e0] bg-[var(--surface-elevated)] p-5 sm:p-7">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <SectionHeading
+            eyebrow="Catalogue Overview"
+            title="All Products"
+            description={demoMode
+              ? "Search and filter sample catalogue items. Preview edits remain local."
+              : "Search and filter the products currently stored in your catalogue."}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (demoMode) {
+                setMessage("Sample catalogue refreshed for this preview.");
+                return;
+              }
+              void loadData();
+            }}
+            disabled={loading}
+            className={buttonSecondary}
+          >
+            {loading ? "Refreshing..." : "Refresh Products"}
+          </button>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search product, slug or category..."
+            className={inputClass}
+          />
+
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className={inputClass}
+          >
+            <option value="all">All Categories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value)}
+            className={inputClass}
+          >
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="archived">Archived / Inactive</option>
+          </select>
+        </div>
+
+        {loading ? (
+          <div className="py-16 text-center text-sm text-[#777d81]">
+            Loading catalogue...
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="border border-dashed border-[#d9d9d2] py-16 text-center">
+            <p className="text-sm font-semibold text-[#17191b]">
+              No products found
+            </p>
+            <p className="mt-1 text-xs text-[#777d81]">
+              Try another search or add your first product.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredProducts.map((product) => (
+              <div
+                key={product.id}
+                className="flex flex-col gap-4 border border-[#e7e7e1] p-3 sm:flex-row sm:items-center sm:p-4"
+              >
+                <div className="h-28 w-full shrink-0 overflow-hidden bg-[#f1f1ed] sm:h-28 sm:w-24">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={product.image_url}
+                    alt={product.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm font-bold text-[#17191b]">
+                      {product.title}
+                    </h4>
+                    <span
+                      className={`px-2 py-1 text-[9px] font-bold uppercase tracking-wider ${
+                        product.is_active
+                          ? "bg-[#edf7ef] text-[#28713b]"
+                          : "bg-[#f0f0ed] text-[#666b6e]"
+                      }`}
+                    >
+                      {product.is_active ? "Active" : "Inactive"}
+                    </span>
+                    {product.is_featured && (
+                      <span className="bg-[#f5f0e5] px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-[#80652b]">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-1 truncate text-xs text-[#777d81]">
+                    {product.slug}
+                  </p>
+
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#666b6e]">
+                    <span>{product.category_name || "Uncategorised"}</span>
+                    <span>{product.images?.length || 0} images</span>
+                    {product.badge && <span>{product.badge}</span>}
+                  </div>
+                </div>
+
+                <div className="shrink-0 sm:min-w-32 sm:text-right">
+                  <p className="text-sm font-bold text-[#17191b]">
+                    {formatPKR(product.price_pkr)}
+                  </p>
+                  {product.compare_at_pkr && (
+                    <p className="mt-1 text-xs text-[#92979a] line-through">
+                      {formatPKR(product.compare_at_pkr)}
+                    </p>
+                  )}
+                  <div className="mt-2 flex flex-wrap gap-2 sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => openProductEditor(product)}
+                      className="min-h-11 border border-[var(--line)] px-3 text-xs font-semibold hover:border-[var(--ink)]"
+                    >
+                      {demoMode ? "Edit preview" : "Edit product"}
+                    </button>
+                    {product.is_active ? (
+  <button
+    type="button"
+    onClick={() => void removeProduct(product)}
+    disabled={removingProductId === product.id}
+    className="min-h-11 border border-[#e5caca] px-3 text-xs font-semibold text-[#a52d2d] hover:bg-[#fff1f1] disabled:opacity-50"
+  >
+    {removingProductId === product.id ? "Archiving..." : "Archive"}
+  </button>
+) : (
+  <button
+    type="button"
+    onClick={() => void reactivateProduct(product)}
+    disabled={restoringProductId === product.id}
+    className="min-h-11 border border-[#b9ddc4] px-3 text-xs font-semibold text-[#216638] hover:bg-[#f0faf3] disabled:opacity-50"
+  >
+    {restoringProductId === product.id ? "Restoring..." : "Reactivate"}
+  </button>
+)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="border-t border-[#e8e8e3] pt-4 text-xs text-[#777d81]">
+          Showing {filteredProducts.length} of {products.length} products
+        </div>
+      </div>
+    </section>
+  );
+}
+
+========== app/api/admin/products/[id]/route.ts | Lines 1-500 ==========
+import { NextRequest, NextResponse } from "next/server";
+import type { PoolClient } from "pg";
+import { getSessionUser } from "@/lib/auth";
+import { pool } from "@/lib/db";
+import { updateProductSchema } from "@/lib/admin-product-schema";
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  let client: PoolClient | null = null;
+  let transactionStarted = false;
+
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    }
+    if (user.role !== "admin") {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const { id: rawId } = await context.params;
+    const productId = Number(rawId);
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
+      return NextResponse.json({ ok: false, error: "Invalid product ID" }, { status: 400 });
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const parsed = updateProductSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid product data", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const data = parsed.data;
+    const existingVariantIds = data.variants.flatMap((variant) =>
+      variant.id === undefined ? [] : [variant.id]
+    );
+
+    client = await pool.connect();
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    if (data.category_id !== null) {
+      const category = await client.query(
+        "SELECT id FROM categories WHERE id = $1",
+        [data.category_id]
+      );
+      if (category.rowCount === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return NextResponse.json({ ok: false, error: "Category not found" }, { status: 400 });
+      }
+    }
+
+    const existingProduct = await client.query(
+      `
+      UPDATE products
+      SET category_id = $1, slug = $2, title = $3, subtitle = $4,
+          description = $5, fabric_info = $6, care_info = $7,
+          price_pkr = $8, compare_at_pkr = $9, badge = $10,
+          is_featured = $11, is_active = $12
+      WHERE id = $13
+      RETURNING id, slug, title
+      `,
+      [
+        data.category_id,
+        data.slug,
+        data.title,
+        data.subtitle ?? null,
+        data.description,
+        data.fabric_info ?? null,
+        data.care_info ?? null,
+        data.price_pkr,
+        data.compare_at_pkr ?? null,
+        data.badge ?? null,
+        data.is_featured,
+        data.is_active,
+        productId,
+      ]
+    );
+
+    if (existingProduct.rowCount === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return NextResponse.json({ ok: false, error: "Product not found" }, { status: 404 });
+    }
+
+    if (existingVariantIds.length > 0) {
+      const ownedVariants = await client.query(
+        "SELECT id FROM product_variants WHERE product_id = $1 AND id = ANY($2::int[])",
+        [productId, existingVariantIds]
+      );
+      if (ownedVariants.rows.length !== existingVariantIds.length) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return NextResponse.json({ ok: false, error: "Invalid product variant" }, { status: 400 });
+      }
+    }
+
+    await client.query("DELETE FROM product_images WHERE product_id = $1", [productId]);
+    for (const [index, image] of data.images.entries()) {
+      await client.query(
+        "INSERT INTO product_images (product_id, url, alt_text, sort_order) VALUES ($1, $2, $3, $4)",
+        [productId, image.url, image.alt_text ?? null, index]
+      );
+    }
+
+    const linkedVariants = await client.query(
+      `
+      SELECT pv.id
+      FROM product_variants pv
+      INNER JOIN order_items oi ON oi.variant_id = pv.id
+      WHERE pv.product_id = $1
+        AND NOT (pv.id = ANY($2::int[]))
+      LIMIT 1
+      `,
+      [productId, existingVariantIds]
+    );
+
+    if (linkedVariants.rowCount && linkedVariants.rowCount > 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "A variant linked to order history cannot be removed. Keep it and set its stock to zero instead.",
+        },
+        { status: 409 }
+      );
+    }
+    await client.query(
+      "DELETE FROM product_variants WHERE product_id = $1 AND NOT (id = ANY($2::int[]))",
+      [productId, existingVariantIds]
+    );
+
+    for (const variant of data.variants) {
+      if (variant.id !== undefined) {
+        await client.query(
+          `
+          UPDATE product_variants
+          SET sku = $1, size = $2, color = $3, color_hex = $4, stock_qty = $5
+          WHERE id = $6 AND product_id = $7
+          `,
+          [
+            variant.sku,
+            variant.size,
+            variant.color,
+            variant.color_hex,
+            variant.stock_qty,
+            variant.id,
+            productId,
+          ]
+        );
+      } else {
+        await client.query(
+          `
+          INSERT INTO product_variants (product_id, sku, size, color, color_hex, stock_qty)
+          VALUES ($1, $2, $3, $4, $5, $6)
+          `,
+          [
+            productId,
+            variant.sku,
+            variant.size,
+            variant.color,
+            variant.color_hex,
+            variant.stock_qty,
+          ]
+        );
+      }
+    }
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return NextResponse.json({ ok: true, message: "Product updated successfully", product: existingProduct.rows[0] });
+  } catch (error) {
+    if (client && transactionStarted) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Admin product update rollback failed:", rollbackError);
+      }
+    }
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+      return NextResponse.json({ ok: false, error: "A product or variant with these details already exists" }, { status: 409 });
+    }
+    console.error("Admin product update error:", error);
+    return NextResponse.json({ ok: false, error: "Unable to update product" }, { status: 500 });
+  } finally {
+    client?.release();
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    }
+    if (user.role !== "admin") {
+      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+    }
+
+    const { id: rawId } = await context.params;
+    const productId = Number(rawId);
+    if (!Number.isSafeInteger(productId) || productId <= 0) {
+      return NextResponse.json({ ok: false, error: "Invalid product ID" }, { status: 400 });
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE products
+      SET is_active = FALSE
+      WHERE id = $1
+      RETURNING id, slug, title, is_active
+      `,
+      [productId]
+    );
+
+    if (result.rowCount === 0) {
+      return NextResponse.json({ ok: false, error: "Product not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      ok: true,
+      message: "Product removed from the storefront. Its order history is preserved.",
+      product: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Admin product removal error:", error);
+    return NextResponse.json({ ok: false, error: "Unable to remove product" }, { status: 500 });
+  }
+}
+
+========== app/api/admin/products/route.ts | Lines 1-350 ==========
+
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { pool } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth";
+import type { PoolClient } from "pg";
+import { createProductSchema } from "@/lib/admin-product-schema";
+
+const updateStockSchema = z.object({
+  variant_id: z.number().int().positive(),
+  stock_qty: z.number().int().min(0).max(100000),
+});
+
+export async function GET() {
+  try {
+    const user = await getSessionUser();
+
+    if (!user) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "admin") {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
+    const [productsRes, variantsRes] = await Promise.all([
+      pool.query(
+        `
+        SELECT
+          p.id,
+          p.category_id,
+          c.slug AS category_slug,
+          c.name AS category_name,
+          p.slug,
+          p.title,
+          p.subtitle,
+          p.description,
+          p.fabric_info,
+          p.care_info,
+          p.price_pkr,
+          p.compare_at_pkr,
+          p.badge,
+          p.is_featured,
+          p.is_active,
+          p.created_at,
+          COALESCE(
+            (
+              SELECT json_agg(
+                json_build_object(
+                  'id', pi.id,
+                  'url', pi.url,
+                  'alt_text', pi.alt_text,
+                  'sort_order', pi.sort_order
+                )
+                ORDER BY pi.sort_order ASC, pi.id ASC
+              )
+              FROM product_images pi
+              WHERE pi.product_id = p.id
+            ),
+            '[]'::json
+          ) AS images,
+          COALESCE(
+            (
+              SELECT pi.url
+              FROM product_images pi
+              WHERE pi.product_id = p.id
+              ORDER BY pi.sort_order ASC, pi.id ASC
+              LIMIT 1
+            ),
+            c.image_url,
+            '/images/suit-dusty-blue.svg'
+          ) AS image_url
+        FROM products p
+        LEFT JOIN categories c ON c.id = p.category_id
+        ORDER BY p.created_at DESC, p.id DESC
+        `
+      ),
+      pool.query(
+        `
+        SELECT
+          pv.id AS variant_id,
+          pv.sku,
+          pv.size,
+          pv.color,
+          pv.color_hex,
+          pv.stock_qty,
+          p.id AS product_id,
+          p.slug,
+          p.title,
+          p.price_pkr,
+          p.is_active,
+          c.name AS category_name
+        FROM product_variants pv
+        JOIN products p ON p.id = pv.product_id
+        LEFT JOIN categories c ON c.id = p.category_id
+        ORDER BY p.title ASC, pv.sku ASC
+        `
+      ),
+    ]);
+
+    return NextResponse.json({
+      ok: true,
+      products: productsRes.rows.map((product) => ({
+        ...product,
+        variants: variantsRes.rows
+          .filter((variant) => Number(variant.product_id) === Number(product.id))
+          .map((variant) => ({
+            id: Number(variant.variant_id),
+            sku: variant.sku,
+            size: variant.size,
+            color: variant.color,
+            color_hex: variant.color_hex,
+            stock_qty: Number(variant.stock_qty),
+          })),
+      })),
+      variants: variantsRes.rows,
+    });
+  } catch (error) {
+    console.error("Admin products GET error:", error);
+
+    return NextResponse.json(
+      { ok: false, error: "Unable to load products" },
+      { status: 500 }
+    );
+  }
+}
+export async function POST(req: NextRequest) {
+  let client: PoolClient | null = null;
+  let transactionStarted = false;
+
+  try {
+    const user = await getSessionUser();
+
+    if (!user) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "admin") {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
+    let body: unknown;
+
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+
+    const parsed = createProductSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Invalid product data",
+          details: parsed.error.flatten(),
+        },
+        { status: 400 }
+      );
+    }
+
+    const data = parsed.data;
+
+    client = await pool.connect();
+
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    if (data.category_id !== null) {
+      const category = await client.query(
+        "SELECT id FROM categories WHERE id = $1",
+        [data.category_id]
+      );
+
+      if (category.rowCount === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+
+        return NextResponse.json(
+          { ok: false, error: "Category not found" },
+          { status: 400 }
+        );
+      }
+    }
+
+    const productResult = await client.query(
+      `
+      INSERT INTO products (
+        category_id, slug, title, subtitle, description,
+        fabric_info, care_info, price_pkr, compare_at_pkr,
+        badge, is_featured, is_active
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11, $12
+      )
+      RETURNING id, slug, title
+      `,
+      [
+        data.category_id,
+        data.slug,
+        data.title,
+        data.subtitle ?? null,
+        data.description,
+        data.fabric_info ?? null,
+        data.care_info ?? null,
+        data.price_pkr,
+        data.compare_at_pkr ?? null,
+        data.badge ?? null,
+        data.is_featured,
+        data.is_active,
+      ]
+    );
+
+    const product = productResult.rows[0];
+
+    for (const [index, image] of data.images.entries()) {
+      await client.query(
+        `
+        INSERT INTO product_images (
+          product_id, url, alt_text, sort_order
+        )
+        VALUES ($1, $2, $3, $4)
+        `,
+        [
+          product.id,
+          image.url,
+          image.alt_text ?? null,
+          index,
+        ]
+      );
+    }
+
+    for (const variant of data.variants) {
+      await client.query(
+        `
+        INSERT INTO product_variants (
+          product_id, sku, size, color, color_hex, stock_qty
+        )
+        VALUES ($1, $2, $3, $4, $5, $6)
+        `,
+        [
+          product.id,
+          variant.sku,
+          variant.size,
+          variant.color,
+          variant.color_hex,
+          variant.stock_qty,
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    return NextResponse.json(
+      {
+        ok: true,
+        message: "Product created successfully",
+        product,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (client && transactionStarted) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+
+    console.error("Admin product creation error:", error);
+
+    return NextResponse.json(
+      { ok: false, error: "Unable to create product" },
+      { status: 500 }
+    );
+  } finally {
+    client?.release();
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const user = await getSessionUser();
+
+    if (!user) {
+      return NextResponse.json(
+        { ok: false, error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    if (user.role !== "admin") {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
+    let body: unknown;
+
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "Invalid JSON body" },
+        { status: 400 }
+      );
+    }
+
+    const parsed = updateStockSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid variant_id or stock_qty" },
+        { status: 400 }
+      );
+    }
+
+    const updated = await pool.query(
+      `
+      UPDATE product_variants
+      SET stock_qty = $1
+      WHERE id = $2
+      RETURNING id AS variant_id, sku, stock_qty
+      `,
+      [parsed.data.stock_qty, parsed.data.variant_id]
+    );
+
+    if ((updated.rowCount ?? 0) === 0) {
+      return NextResponse.json(
+        { ok: false, error: "Variant not found" },
+        { status: 404 }
+      );
+    }
+
+
+========== app/api/orders/route.ts | Lines 1-350 ==========
+import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { pool } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth";
+
+const createOrderSchema = z.object({
+  customer_name: z.string().trim().min(2).max(140),
+  phone: z.string().trim().min(7).max(30),
+  email: z.string().trim().email().max(160).optional().or(z.literal("")),
+  city: z.string().trim().min(2).max(80),
+  address: z.string().trim().min(6).max(500),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+  items: z
+    .array(
+      z.object({
+        variant_id: z.number().int().positive(),
+        quantity: z.number().int().positive().max(25),
+      })
+    )
+    .min(1)
+    .max(50),
+});
+
+
+export async function GET() {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  }
+
+  const res = await pool.query(
+    `
+    SELECT id, order_number, customer_name, phone, email, city, address,
+           subtotal_pkr, shipping_pkr, total_pkr, payment_method, status, created_at
+    FROM orders
+    WHERE user_id = $1
+    ORDER BY created_at DESC
+    `,
+    [user.id]
+  );
+
+  return NextResponse.json({ ok: true, orders: res.rows });
+}
+
+export async function POST(req: NextRequest) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = createOrderSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, error: "Please complete all required delivery fields and cart items." },
+      { status: 400 }
+    );
+  }
+
+  const sessionUser = await getSessionUser();
+  const client = await pool.connect();
+  let transactionStarted = false;
+
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const shippingSettingsRes = await client.query<{
+      free_shipping_enabled: boolean;
+      free_shipping_threshold_pkr: number;
+      flat_shipping_fee_pkr: number;
+    }>(
+      `SELECT free_shipping_enabled, free_shipping_threshold_pkr, flat_shipping_fee_pkr
+       FROM shipping_settings WHERE id = 1 LIMIT 1`
+    );
+
+    const shippingSettings = shippingSettingsRes.rows[0];
+
+    if (!shippingSettings) {
+      throw new Error("Shipping settings are not configured.");
+    }
+
+    const mergedQty = new Map<number, number>();
+    for (const item of parsed.data.items) {
+      mergedQty.set(item.variant_id, (mergedQty.get(item.variant_id) || 0) + item.quantity);
+    }
+
+    for (const qty of mergedQty.values()) {
+      if (qty > 25) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { ok: false, error: "Maximum 25 units allowed per product variant." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const resolvedItems: Array<{
+      variant_id: number;
+      title: string;
+      sku: string;
+      size: string;
+      color: string;
+      quantity: number;
+      unit_price_pkr: number;
+    }> = [];
+
+    let subtotalPkr = 0;
+
+    for (const [variantId, qty] of mergedQty.entries()) {
+      const vRes = await client.query<{
+        variant_id: number;
+        sku: string;
+        size: string;
+        color: string;
+        stock_qty: number;
+        title: string;
+        price_pkr: number;
+        is_active: boolean;
+        category_id: number | null;
+      }>(
+        `
+        SELECT
+          pv.id AS variant_id,
+          pv.sku,
+          pv.size,
+          pv.color,
+          pv.stock_qty,
+          p.title,
+          p.price_pkr,
+          p.is_active,
+          p.category_id
+        FROM product_variants pv
+        JOIN products p ON p.id = pv.product_id
+        WHERE pv.id = $1
+        FOR UPDATE OF pv, p
+        `,
+        [variantId]
+      );
+
+      const v = vRes.rows[0];
+
+      if (!v || !v.is_active) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { ok: false, error: "One of the items is unavailable." },
+          { status: 400 }
+        );
+      }
+
+      if (v.category_id !== null) {
+        const categoryRes = await client.query<{ is_active: boolean }>(
+          `SELECT is_active FROM categories WHERE id = $1 FOR SHARE`,
+          [v.category_id]
+        );
+
+        if (!categoryRes.rows[0]?.is_active) {
+          await client.query("ROLLBACK");
+          return NextResponse.json(
+            { ok: false, error: "One of the items is unavailable." },
+            { status: 400 }
+          );
+        }
+      }
+      if (v.stock_qty < qty) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { ok: false, error: `Insufficient stock for ${v.title} (${v.sku}). Available: ${v.stock_qty}` },
+          { status: 409 }
+        );
+      }
+
+      await client.query(
+        `UPDATE product_variants SET stock_qty = stock_qty - $1 WHERE id = $2`,
+        [qty, variantId]
+      );
+
+      subtotalPkr += v.price_pkr * qty;
+      resolvedItems.push({
+        variant_id: v.variant_id,
+        title: v.title,
+        sku: v.sku,
+        size: v.size,
+        color: v.color,
+        quantity: qty,
+        unit_price_pkr: v.price_pkr,
+      });
+    }
+
+    const qualifiesForFreeShipping =
+      shippingSettings.free_shipping_enabled &&
+      subtotalPkr >= shippingSettings.free_shipping_threshold_pkr;
+
+    const shippingPkr = qualifiesForFreeShipping
+      ? 0
+      : shippingSettings.flat_shipping_fee_pkr;
+    const totalPkr = subtotalPkr + shippingPkr;
+    const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
+    const orderNumber = `WS-${Date.now().toString(36).toUpperCase()}-${suffix}`;
+
+    const orderRes = await client.query<{
+      id: number;
+      order_number: string;
+      customer_name: string;
+      city: string;
+      subtotal_pkr: number;
+      shipping_pkr: number;
+      total_pkr: number;
+      payment_method: string;
+      status: string;
+      created_at: string;
+    }>(
+      `
+      INSERT INTO orders (
+        order_number, user_id, customer_name, phone, email, city, address, notes,
+        subtotal_pkr, shipping_pkr, total_pkr, payment_method, status
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'COD', 'pending')
+      RETURNING id, order_number, customer_name, city, subtotal_pkr, shipping_pkr, total_pkr, payment_method, status, created_at
+      `,
+      [
+        orderNumber,
+        sessionUser?.id ?? null,
+        parsed.data.customer_name,
+        parsed.data.phone,
+        parsed.data.email || sessionUser?.email || null,
+        parsed.data.city,
+        parsed.data.address,
+        parsed.data.notes || null,
+        subtotalPkr,
+        shippingPkr,
+        totalPkr,
+      ]
+    );
+
+    const order = orderRes.rows[0];
+
+    for (const line of resolvedItems) {
+      await client.query(
+        `
+        INSERT INTO order_items (
+          order_id, variant_id, title_snapshot, sku_snapshot, size_snapshot, color_snapshot, quantity, unit_price_pkr
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `,
+        [
+          order.id,
+          line.variant_id,
+          line.title,
+          line.sku,
+          line.size,
+          line.color,
+          line.quantity,
+          line.unit_price_pkr,
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    return NextResponse.json(
+      { ok: true, order, items: resolvedItems },
+      { status: 201 }
+    );
+  } catch (err) {
+    if (transactionStarted) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Order rollback failed:", rollbackError);
+      }
+    }
+
+    console.error("Order creation failed:", err);
+    return NextResponse.json({ ok: false, error: "Could not place COD order." }, { status: 500 });
+  } finally {
+    client.release();
+  }
+}

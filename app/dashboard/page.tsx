@@ -11,7 +11,10 @@ export default async function DashboardPage() {
   const ordersRes = await pool.query<OrderSummary>(
     `
     SELECT id, order_number, customer_name, phone, email, city, address,
-           subtotal_pkr, shipping_pkr, total_pkr, payment_method, status, created_at
+           subtotal_pkr, shipping_pkr, total_pkr, payment_method, payment_status,
+           payment_reference, payment_account_title_snapshot,
+           payment_account_identifier_snapshot, payment_instructions_snapshot,
+           status, created_at
     FROM orders
     WHERE user_id = $1
     ORDER BY created_at DESC
